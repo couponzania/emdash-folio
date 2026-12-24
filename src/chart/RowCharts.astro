@@ -1,0 +1,197 @@
+---
+// The chart kinds without axes, built from rows of HTML: bars, before and after, stacked bars,
+// parts of one whole, donut (its ring is SVG), funnel and heatmap (a real table). The room for
+// their values comes from sizing.ts; charts.css does the rest.
+import type { funnelModel, heatmapModel } from "./extra-rules.ts";
+import type { compareModel, shareModel, stackModel } from "./more-rules.ts";
+import type { barModel, donutModel } from "./rules.ts";
+import { edgeAt, valueRoom } from "./sizing.ts";
+
+type Ok<F extends (...a: never[]) => unknown> = Extract<ReturnType<F>, { ok: true }>;
+
+interface Props {
+	alt: string;
+	bar: Ok<typeof barModel> | null;
+	compare: Ok<typeof compareModel> | null;
+	stacked: Ok<typeof stackModel> | null;
+	share: Ok<typeof shareModel> | null;
+	donut: Ok<typeof donutModel> | null;
+	funnel: Ok<typeof funnelModel> | null;
+	heatmap: Ok<typeof heatmapModel> | null;
+}
+
+const { alt, bar, compare, stacked, share, donut, funnel, heatmap } = Astro.props;
+
+interface Row {
+	label: string;
+	bars: Array<{ percent: number; left?: number; width?: number; text: string; slot?: number; tone?: "past" | "lit" }>;
+}
+
+/** Bars and before and after are drawn the same way: rows of bars on one scale. */
+const rows: Row[] =
+	bar?.rows.map((r) => ({ label: r.label, bars: r.bars.map((b) => (bar.legend.length > 0 ? b : { ...b, slot: undefined, tone: "lit" as const })) })) ??
+	compare?.rows.map((r) => ({
+		label: r.label,
+		bars: [
+			{ ...r.from, tone: "past" as const },
+			{ ...r.to, tone: "lit" as const },
+		],
+	})) ??
+	[];
+const zero = bar?.zero ?? compare?.zero;
+const isGrouped = compare !== null || (bar?.legend.length ?? 0) > 0;
+const room = (texts: string[]) => `--folio-val:${valueRoom(texts)}em`;
+---
+
+{
+	rows.length > 0 && (
+		<div class:list={["folio-rows", isGrouped && "is-grouped"]} style={room(rows.flatMap((r) => r.bars.map((b) => b.text)))} aria-hidden="true">
+			{rows.map((row) => (
+				<Fragment>
+					<span class="folio-rows__label">{row.label}</span>
+					<span class="folio-rows__set">
+						{row.bars.map((b) => (
+							<span class="folio-rows__pair">
+								<span class:list={["folio-rows__track", zero !== undefined && "has-zero"]} style={zero !== undefined ? `--folio-zero:${zero}%` : undefined}>
+									<span class:list={["folio-rows__fill", b.tone && `is-${b.tone}`]} data-slot={b.slot} style={b.width !== undefined ? `left:${b.left}%;width:${b.width}%` : `width:${b.percent}%`} />
+								</span>
+								<span class:list={["folio-rows__val", b.tone === "past" && "is-past"]}>{b.text}</span>
+							</span>
+						))}
+					</span>
+				</Fragment>
+			))}
+		</div>
+	)
+}
+
+{
+	stacked && (
+		<div class:list={["folio-rows", "folio-stack", stacked.share && "is-share"]} style={room(stacked.rows.map((r) => r.total))} aria-hidden="true">
+			{stacked.rows.map((row) => (
+				<Fragment>
+					<span class="folio-rows__label">{row.label}</span>
+					<span class="folio-rows__set folio-rows__pair">
+						<span class="folio-segs" style={`width:${row.percent}%`}>
+							{row.segments
+								.filter((g) => g.width > 0)
+								.map((g, i, all) => (
+									<span class="folio-segs__seg" data-slot={g.slot} style={`flex:${g.width} 1 0`} data-edge={edgeAt(i, all.length)} tabindex="-1" data-tip={`${g.series}: ${g.text}`}>
+										{(g.inline || g.inlineWide) && <span class:list={[!g.inline && "is-wide-only", !g.inlineWide && "is-phone-only"]}>{g.text}</span>}
+									</span>
+								))}
+						</span>
+						{row.total && <span class="folio-rows__val">{row.total}</span>}
+					</span>
+				</Fragment>
+			))}
+		</div>
+	)
+}
+
+{
+	share && (
+		<div aria-hidden="true">
+			<div class="folio-segs folio-segs--share">
+				{share.parts
+					.filter((p) => p.share > 0)
+					.map((p, i, all) => (
+						<span class="folio-segs__seg" data-slot={p.slot} style={`flex:${p.share} 1 0`} data-edge={edgeAt(i, all.length)} tabindex="-1" data-tip={`${p.label}: ${p.text}`}>
+							{p.inline && p.text}
+						</span>
+					))}
+			</div>
+			<ul class="folio-chart__legend is-below">
+				{share.parts.map((p) => (
+					<li>
+						<span class="folio-swatch" data-slot={p.slot} />
+						{p.label}
+						{!p.inline && <b>{p.text}</b>}
+					</li>
+				))}
+			</ul>
+		</div>
+	)
+}
+
+{
+	donut && (
+		<div class="folio-donut" aria-hidden="true">
+			<svg viewBox="18 18 164 164" focusable="false" class="folio-donut__ring">
+				{donut.slices.map((s) => (
+					<path d={s.path} data-slot={s.slot} fill-rule="evenodd" />
+				))}
+				<text x="100" y={donut.top.label.length <= 12 ? 102 : 109} text-anchor="middle" class="folio-donut__big">
+					{donut.top.percent}
+				</text>
+				{donut.top.label.length <= 12 && (
+					<text x="100" y="118" text-anchor="middle" class="folio-donut__small">
+						{donut.top.label}
+					</text>
+				)}
+			</svg>
+			<ul class="folio-donut__legend">
+				{donut.slices.map((s) => (
+					<li>
+						<span class="folio-swatch" data-slot={s.slot} />
+						<span>{s.label}</span>
+						<b>{s.percent}</b>
+					</li>
+				))}
+			</ul>
+		</div>
+	)
+}
+
+{
+	funnel && (
+		<div class="folio-funnel" style={room(funnel.stages.map((s) => s.text))} aria-hidden="true">
+			{funnel.stages.map((s) => (
+				<div class="folio-funnel__stage">
+					<span class="folio-rows__label">{s.label}</span>
+					<span class="folio-funnel__bar" style={`width:${s.width}%`} />
+					<span class="folio-funnel__val">
+						<b>{s.text}</b>
+						{s.ofPrevious && <span>{s.ofPrevious} of the stage before</span>}
+					</span>
+				</div>
+			))}
+		</div>
+	)
+}
+
+{
+	heatmap && (
+		<div class="folio-heat">
+			<div class="folio-heat__scroll">
+				<table aria-label={alt}>
+					<thead>
+						<tr>
+							<td />
+							{heatmap.columns.map((c) => (
+								<th scope="col">{c}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{heatmap.rows.map((r) => (
+							<tr>
+								<th scope="row">{r.label}</th>
+								{r.cells.map((c) => (
+									<td class:list={[c.value === null && "is-empty"]} style={c.value === null ? undefined : `--folio-level:${c.level}`}>
+										{c.text}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<p class="folio-heat__scale" aria-hidden="true">
+				<span>{heatmap.min}</span>
+				<span class="folio-heat__ramp" />
+				<span>{heatmap.max}</span>
+			</p>
+		</div>
+	)
+}

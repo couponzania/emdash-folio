@@ -7,7 +7,7 @@
 // files inside node_modules. Types are in plugin.d.ts.
 
 export const FOLIO_PLUGIN_ID = "folio";
-export const FOLIO_VERSION = "0.8.0";
+export const FOLIO_VERSION = "0.9.0";
 
 /**
  * The EmDash plugin descriptor for Folio (native format).
@@ -26,14 +26,21 @@ export function folioPlugin(options = {}) {
 }
 
 /**
- * Options as plain JSON (EmDash serialises them into the build): only string prefixes kept.
+ * Options as plain JSON (EmDash serialises them into the build): each one checked, and anything
+ * that doesn't fit replaced by its default.
  * @param {unknown} options
- * @returns {{ paidLinks: string[] }}
+ * @returns {import("./plugin.d.ts").ResolvedFolioOptions}
  */
 export function normalizeOptions(options) {
-	const raw = options && typeof options === "object" ? /** @type {Record<string, unknown>} */ (options).paidLinks : undefined;
-	const paidLinks = Array.isArray(raw) ? raw.filter((p) => typeof p === "string" && p.trim() !== "").map((p) => p.trim()) : [];
-	return { paidLinks };
+	const raw = /** @type {Record<string, unknown>} */ (options && typeof options === "object" ? options : {});
+	const paidLinks = Array.isArray(raw.paidLinks) ? raw.paidLinks.filter((p) => typeof p === "string" && p.trim() !== "").map((p) => p.trim()) : [];
+	return {
+		paidLinks,
+		brandName: typeof raw.brandName === "string" ? raw.brandName.trim() : "",
+		citation: raw.citation === false ? false : typeof raw.citation === "string" ? raw.citation.trim() : "",
+		figureNumbers: raw.figureNumbers !== false,
+		sourceLinks: raw.sourceLinks === "own" || raw.sourceLinks === "none" ? raw.sourceLinks : "any",
+	};
 }
 
 export default folioPlugin;

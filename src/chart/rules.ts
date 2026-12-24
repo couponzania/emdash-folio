@@ -1,10 +1,12 @@
 // The chart block's rules: read the pasted data, check it against the chosen chart, and lay out
-// lay out each kind: bars as HTML rows, a line as a stretched SVG plot with HTML labels, a donut
-// as SVG arcs. All positions come from fixed formulas, so they can be tested.
+// each kind: bars as HTML rows, a line as a stretched SVG plot with HTML labels, a donut as SVG
+// arcs. All positions come from fixed formulas, so they can be tested.
 import { safeHref, text } from "../shared/fields.ts";
 import { parseGrid } from "../shared/grid.ts";
+import type { AxisLabel } from "./sizing.ts";
+import { axisLabels, edge } from "./sizing.ts";
 
-export const CHART_KINDS = ["bar", "line", "donut", "column", "stacked", "area", "compare", "scatter", "histogram", "heatmap", "funnel", "waterfall", "combo"] as const;
+export const CHART_KINDS = ["bar", "line", "donut", "share", "column", "stacked", "area", "compare", "scatter", "histogram", "heatmap", "funnel", "waterfall", "combo"] as const;
 export type ChartKind = (typeof CHART_KINDS)[number];
 
 export const MAX_ROWS = 500;
@@ -12,6 +14,8 @@ export const MAX_DONUT_SLICES = 6;
 export const MAX_BAR_SERIES = 4;
 export const MAX_LINE_SERIES = 6;
 export const MAX_X_LABELS = 8;
+/** A line whose lowest value is above this share of its highest gets an axis that doesn't start at zero. */
+export const LINE_ZERO_RATIO = 0.4;
 
 export type Cell = string | number | null;
 export type ChartRow = Record<string, Cell>;
@@ -24,12 +28,17 @@ export interface ChartSpec {
 	y: string;
 	series?: string;
 	title: string;
+	/** The finding in one sentence: shown beside the key figure, and the chart's accessible name. */
 	alt: string;
+	/** The key figure printed large above the chart ("30.4%"), or "". */
+	figure: string;
 	caption: string;
 	source?: { name: string; href?: string };
 	yUnit: string;
 	/** Stacked bars only: "share" draws every bar as 100%; otherwise bars keep their totals. */
 	stackMode: "total" | "share";
+	/** Columns only: which column is lit. "last" (the latest period), "max" (the highest), or "none". */
+	highlight: "last" | "max" | "none";
 	/** Bars plus a line: the line's column and unit. */
 	y2?: string;
 	y2Unit: string;
@@ -64,8 +73,11 @@ export const fail = (reason: string): ChartError => ({ ok: false, reason });
 
 const NUMBER_RE = /^-?\d+(\.\d+)?$/;
 
-/** Reads and checks the block's fields. Never throws: a problem comes back as a reason. */
-export function chartSpec(node: Record<string, unknown>): ChartSpec | ChartError {
+/**
+ * Reads and checks the block's fields. Never throws: a problem comes back as a reason. `linkOf`
+ * is the site's rule for source links; "" leaves the source named without one.
+ */
+export function chartSpec(node: Record<string, unknown>, linkOf: (v: unknown) => string = safeHref): ChartSpec | ChartError {
 	const kind = text(node.kind) || "bar";
 	if (!(CHART_KINDS as readonly string[]).includes(kind)) return fail(`Unknown chart type "${kind}".`);
 	const alt = text(node.description);
@@ -122,7 +134,8 @@ export function chartSpec(node: Record<string, unknown>): ChartSpec | ChartError
 	}
 
 	const sourceName = text(node.sourceName);
-	const sourceHref = safeHref(node.sourceLink);
+	const sourceHref = linkOf(node.sourceLink);
+	const highlight = text(node.highlight);
 	const binsRaw = /^\d+$/.test(text(node.bins)) ? Number(text(node.bins)) : null;
 	return {
 		ok: true,
@@ -134,6 +147,7 @@ export function chartSpec(node: Record<string, unknown>): ChartSpec | ChartError
 		...(y2 ? { y2 } : {}),
 		title: text(node.title),
 		alt,
+		figure: text(node.figure),
 		caption: text(node.caption),
 		...(sourceName ? { source: { name: sourceName, ...(sourceHref ? { href: sourceHref } : {}) } } : {}),
 		yUnit: text(node.yUnit),
@@ -142,6 +156,7 @@ export function chartSpec(node: Record<string, unknown>): ChartSpec | ChartError
 		bins: binsRaw !== null && binsRaw >= 2 && binsRaw <= 30 ? binsRaw : null,
 		totalLabel: text(node.totalLabel) || "Total",
 		stackMode: text(node.stackMode) === "share" ? "share" : "total",
+		highlight: highlight === "max" || highlight === "none" ? highlight : "last",
 	};
 }
 
@@ -186,7 +201,7 @@ function arcPath(from: number, to: number): string {
 	return `M ${at(from, R_OUT)} A ${R_OUT} ${R_OUT} 0 ${large} 1 ${at(to, R_OUT)} L ${at(to, R_IN)} A ${R_IN} ${R_IN} 0 ${large} 0 ${at(from, R_IN)} Z`;
 }
 
-function percentText(share: number): string {
+export function percentText(share: number): string {
 	const n = share >= 10 ? Math.round(share) : Math.round(share * 10) / 10;
 	return `${n}%`;
 }
@@ -209,7 +224,10 @@ export function donutModel(spec: ChartSpec): DonutModel | ChartError {
 	return { ok: true, total, slices, top };
 }
 
-export const CURRENCY = new Set(["$", "₹", "€", "£", "¥"]);
+const CURRENCY = new Set(["$", "₹", "€", "£", "¥"]);
+export const isWordUnit = (unit: string) => unit !== "" && unit !== "%" && !CURRENCY.has(unit);
+
+export const seriesNames = (spec: ChartSpec) => (spec.series ? [...new Set(spec.rows.map((r) => String(r[spec.series as string])))] : []);
 
 /** A value for display: thousands separators, at most two decimals, and the unit where people put it. */
 export function formatValue(n: number, unit: string): string {
@@ -243,7 +261,11 @@ export function niceTicks(min: number, max: number): number[] {
 export interface LegendItem {
 	name: string;
 	slot: number;
+	/** Before and after: the earlier muted, the later in the accent colour. */
+	tone?: "past" | "lit";
 }
+
+export type Tick = { value: number; label: string; percent: number };
 
 export interface BarModel {
 	ok: true;
@@ -254,56 +276,67 @@ export interface BarModel {
 }
 
 /**
- * Horizontal bars: one row per category in the author's order, a bar per series inside it. With
- * any value below zero the bars diverge from a zero line instead: each bar gets `left` and
- * `width` in percent of the track, and `zero` marks the line.
+ * One scale for a set of bars. From zero up, the largest value fills the track; with any value
+ * below zero, every bar runs from a zero line instead, and gets a `left` and `width`.
  */
-export function barModel(spec: ChartSpec): BarModel | ChartError {
-	const all = spec.rows.map((r) => Number(r[spec.y]));
-	const diverging = all.some((v) => v < 0);
-	const lowest = Math.min(0, ...all);
-	const range = Math.max(0, ...all) - lowest;
-	const zero = diverging ? round((-lowest / range) * 100) : 0;
-	const span = (v: number) => (diverging ? { left: round(v < 0 ? zero - (-v / range) * 100 : zero), width: round((Math.abs(v) / range) * 100) } : {});
-	const names = spec.series ? [...new Set(spec.rows.map((r) => String(r[spec.series as string])))] : [];
-	if (names.length > MAX_BAR_SERIES) return fail(`Too many series for bars: ${names.length} (at most ${MAX_BAR_SERIES}).`);
-	const slot = (name: string) => (spec.series ? names.indexOf(name) + 1 : 1);
-	const max = Math.max(0, ...spec.rows.map((r) => Number(r[spec.y])));
-	const rows: BarModel["rows"] = [];
-	for (const r of spec.rows) {
-		const label = String(r[spec.x]);
-		const series = spec.series ? String(r[spec.series]) : "";
-		const value = Number(r[spec.y]);
-		let row = rows.find((x) => x.label === label);
-		if (!row) {
-			row = { label, bars: [] };
-			rows.push(row);
-		}
-		row.bars.push({ series, slot: slot(series), value, percent: max > 0 ? round((Math.max(0, value) / max) * 100) : 0, text: formatValue(value, spec.yUnit), ...span(value) });
-	}
-	return { ok: true, legend: names.map((name, i) => ({ name, slot: i + 1 })), rows, ...(diverging ? { zero } : {}) };
+export function barScale(values: number[]) {
+	const max = Math.max(0, ...values);
+	const min = Math.min(0, ...values);
+	const range = max - min;
+	const zero = min < 0 ? round((-min / range) * 100) : undefined;
+	const span = (v: number) => {
+		const percent = max > 0 ? round((Math.max(0, v) / max) * 100) : 0;
+		if (zero === undefined) return { percent };
+		const width = round((Math.abs(v) / range) * 100);
+		return { percent, left: v < 0 ? round(zero - width) : zero, width };
+	};
+	return { span, ...(zero === undefined ? {} : { zero }) };
 }
 
-/** The gap, in percent of the plot's width, a phone needs between two x labels. */
-export const PHONE_LABEL_GAP = 25;
+/** Horizontal bars: one row per category in the author's order, a bar per series inside it. */
+export function barModel(spec: ChartSpec): BarModel | ChartError {
+	const names = seriesNames(spec);
+	if (names.length > MAX_BAR_SERIES) return fail(`Too many series for bars: ${names.length} (at most ${MAX_BAR_SERIES}).`);
+	const { span, ...zero } = barScale(spec.rows.map((r) => Number(r[spec.y])));
+	const labels = [...new Set(spec.rows.map((r) => String(r[spec.x])))];
+	const rows = labels.map((label) => ({
+		label,
+		bars: spec.rows
+			.filter((r) => String(r[spec.x]) === label)
+			.map((r) => {
+				const series = spec.series ? String(r[spec.series]) : "";
+				const value = Number(r[spec.y]);
+				return { series, slot: spec.series ? names.indexOf(series) + 1 : 1, value, text: formatValue(value, spec.yUnit), ...span(value) };
+			}),
+	}));
+	return { ok: true, legend: names.map((name, i) => ({ name, slot: i + 1 })), rows, ...zero };
+}
 
-/** Marks labels a phone can't fit: keep the first, then each one far enough from the last kept; the last always stays. */
-export function phoneLabels(labels: Array<{ label: string; percent: number }>): Array<{ label: string; percent: number; minor: boolean }> {
-	const out = labels.map((l) => ({ ...l, minor: true }));
-	let kept = -Infinity;
-	out.forEach((l, i) => {
-		if (i === 0 || l.percent - kept >= PHONE_LABEL_GAP) {
-			l.minor = false;
-			kept = l.percent;
-		}
+export interface PlotPoint {
+	left: number;
+	top: number;
+	text: string;
+	label: string;
+}
+
+/** One stop along the bottom for hover or tap: a tooltip with every series' value there. */
+export interface Hit {
+	left: number;
+	top: number;
+	tip: string;
+	edge?: "start" | "end";
+	dots: Array<{ slot: number; top: number }>;
+}
+
+/** The hover stops of a line or area chart, left to right. */
+export function plotHits(series: Array<{ name: string; slot: number; points: PlotPoint[] }>): Hit[] {
+	const lefts = [...new Set(series.flatMap((s) => s.points.map((p) => p.left)))].sort((a, b) => a - b);
+	return lefts.map((left) => {
+		const here = series.flatMap((s) => s.points.filter((p) => p.left === left).map((p) => ({ ...p, name: s.name, slot: s.slot })));
+		const label = here[0].label;
+		const tip = here.length === 1 && here[0].name === "" ? `${label}: ${here[0].text}` : [label, ...here.map((p) => `${p.name}: ${p.text}`)].join("\n");
+		return { left, top: Math.min(...here.map((p) => p.top)), tip, edge: edge(left), dots: here.map(({ slot, top }) => ({ slot, top })) };
 	});
-	const last = out[out.length - 1];
-	if (last && last.minor) {
-		last.minor = false;
-		const before = out.slice(1, -1).reverse().find((l) => !l.minor);
-		if (before && last.percent - before.percent < PHONE_LABEL_GAP) before.minor = true;
-	}
-	return out;
 }
 
 export interface LineModel {
@@ -311,10 +344,16 @@ export interface LineModel {
 	legend: LegendItem[];
 	/** A word unit ("billion") named once above the axis; "" when ticks carry the unit themselves. */
 	unitNote: string;
-	yTicks: Array<{ value: number; label: string; percent: number }>;
-	/** `minor` labels sit too close to a kept neighbour for a phone; the renderer hides them there. */
-	xLabels: Array<{ label: string; percent: number; minor: boolean }>;
-	series: Array<{ name: string; slot: number; segments: string[]; points: Array<{ left: number; top: number; text: string; label: string }> }>;
+	/** True when zero is on the axis, so a light wash between a single line and zero reads honestly. */
+	fromZero: boolean;
+	/** Where zero sits, in plot units from the top (only meaningful with `fromZero`). */
+	zeroAt: number;
+	yTicks: Tick[];
+	xLabels: AxisLabel[];
+	series: Array<{ name: string; slot: number; segments: string[]; points: PlotPoint[] }>;
+	hits: Hit[];
+	/** A single line's latest value, printed at its end. */
+	end?: PlotPoint;
 }
 
 /**
@@ -325,7 +364,7 @@ export interface LineModel {
 export function lineModel(spec: ChartSpec): LineModel | ChartError {
 	const xs: Cell[] = [...new Set(spec.rows.map((r) => r[spec.x]))];
 	if (xs.length < 2) return fail("A line needs at least two points along the x axis.");
-	const names = spec.series ? [...new Set(spec.rows.map((r) => String(r[spec.series as string])))] : [""];
+	const names = spec.series ? seriesNames(spec) : [""];
 	if (names.length > MAX_LINE_SERIES) return fail(`Too many lines: ${names.length} (at most ${MAX_LINE_SERIES}).`);
 
 	const numeric = xs.every((x) => typeof x === "number");
@@ -334,7 +373,11 @@ export function lineModel(spec: ChartSpec): LineModel | ChartError {
 
 	const values = spec.rows.map((r) => r[spec.y]).filter((v): v is number => typeof v === "number");
 	if (values.length === 0) return fail("The chart has no values to draw.");
-	const ticks = niceTicks(Math.min(0, ...values), Math.max(...values));
+	const lowest = Math.min(...values);
+	const highest = Math.max(...values);
+	const fromZero = lowest <= highest * LINE_ZERO_RATIO || lowest <= 0;
+	// Off zero, leave a fifth of the range below the lowest point so the line never sits on the axis.
+	const ticks = niceTicks(fromZero ? Math.min(0, lowest) : lowest - (highest - lowest) * 0.2, highest);
 	const yLo = ticks[0];
 	const yHi = ticks[ticks.length - 1];
 	const down = (v: number) => (yHi - v) / (yHi - yLo);
@@ -343,31 +386,38 @@ export function lineModel(spec: ChartSpec): LineModel | ChartError {
 	const picked = xs.filter((_, i) => i % step === 0);
 	if (picked[picked.length - 1] !== xs[xs.length - 1]) picked[picked.length - 1] = xs[xs.length - 1];
 
-	const wordUnit = spec.yUnit !== "" && spec.yUnit !== "%" && !CURRENCY.has(spec.yUnit);
+	const series = names.map((name, i) => {
+		const rows = spec.rows.filter((r) => !spec.series || String(r[spec.series]) === name);
+		const segments: string[] = [];
+		const points: PlotPoint[] = [];
+		let current: string[] = [];
+		for (const r of rows) {
+			const v = r[spec.y];
+			if (typeof v !== "number") {
+				if (current.length) segments.push(current.join(" "));
+				current = [];
+				continue;
+			}
+			const p = pos(r[spec.x]);
+			current.push(`${round(p * 1000)},${round(down(v) * 1000)}`);
+			points.push({ left: round(p * 100), top: round(down(v) * 100), text: formatValue(v, spec.yUnit), label: String(r[spec.x]) });
+		}
+		if (current.length) segments.push(current.join(" "));
+		return { name, slot: i + 1, segments, points };
+	});
+	const end = spec.series ? undefined : series[0].points.reduce((a, b) => (b.left >= a.left ? b : a));
+
+	const wordUnit = isWordUnit(spec.yUnit);
 	return {
 		ok: true,
 		legend: spec.series ? names.map((name, i) => ({ name, slot: i + 1 })) : [],
 		unitNote: wordUnit ? spec.yUnit : "",
+		fromZero,
+		zeroAt: round(down(0) * 1000),
 		yTicks: ticks.map((value) => ({ value, label: formatValue(value, wordUnit ? "" : spec.yUnit), percent: round(down(value) * 100) })),
-		xLabels: phoneLabels(picked.map((x) => ({ label: String(x), percent: round(pos(x) * 100) }))),
-		series: names.map((name, i) => {
-			const rows = spec.rows.filter((r) => !spec.series || String(r[spec.series]) === name);
-			const segments: string[] = [];
-			let current: string[] = [];
-			const points: LineModel["series"][number]["points"] = [];
-			for (const r of rows) {
-				const v = r[spec.y];
-				if (typeof v !== "number") {
-					if (current.length) segments.push(current.join(" "));
-					current = [];
-					continue;
-				}
-				const p = pos(r[spec.x]);
-				current.push(`${round(p * 1000)},${round(down(v) * 1000)}`);
-				points.push({ left: round(p * 100), top: round(down(v) * 100), text: formatValue(v, spec.yUnit), label: String(r[spec.x]) });
-			}
-			if (current.length) segments.push(current.join(" "));
-			return { name, slot: i + 1, segments, points };
-		}),
+		xLabels: axisLabels(picked.map((x) => ({ label: String(x), percent: round(pos(x) * 100) }))),
+		series,
+		hits: plotHits(series),
+		...(end ? { end } : {}),
 	};
 }

@@ -2,13 +2,15 @@
 // The metric cards block on the page: big numbers in a grid, two across on phones, and the source.
 import "../styles/folio.css";
 import "../styles/blocks.css";
+import { sourceHref } from "../shared/links.ts";
+import { folioOptions } from "../shared/options.ts";
 import { metricsData } from "./rules.ts";
 
 interface Props {
 	node: Record<string, unknown> & { _type: string; _key: string };
 }
 
-const d = metricsData(Astro.props.node);
+const d = metricsData(Astro.props.node, (v) => sourceHref(v, folioOptions().sourceLinks, Astro.site ?? Astro.url));
 ---
 
 {

@@ -139,6 +139,23 @@ test("waterfallModel: bars float from the running total; a closing total bar", (
 	);
 });
 
+test("histogramModel: counts are printed only where they fit", () => {
+	const data = (n) => "v\n" + Array.from({ length: n }, (_, i) => i).join("\n");
+	assert.deepEqual(histogramModel(spec({ kind: "histogram", data: data(20), y: "v", bins: "4" })).counts, { phone: true, wide: true });
+	assert.deepEqual(histogramModel(spec({ kind: "histogram", data: data(300), y: "v", bins: "30" })).counts, { phone: false, wide: true });
+});
+
+test("waterfallModel: many steps with long names become rows, so none is hidden", () => {
+	const rows = (n) => "a,b\n" + Array.from({ length: n }, (_, i) => `Subscriptions ${i},${i + 1}`).join("\n");
+	assert.equal(waterfallModel(spec({ kind: "waterfall", data: rows(3), x: "a", y: "b" })).rows, false);
+	assert.equal(waterfallModel(spec({ kind: "waterfall", data: rows(10), x: "a", y: "b" })).rows, true);
+});
+
+test("comboModel: word units are named above their axes", () => {
+	const m = comboModel(spec({ kind: "combo", data: "a,b,c\nx,1,2\ny,2,3", x: "a", y: "b", y2: "c", yUnit: "million", y2Unit: "stars" }));
+	assert.deepEqual([m.unitNote, m.y2UnitNote], ["million", "stars"]);
+});
+
 test("waterfallModel: a total below zero hangs from the zero line", () => {
 	const m = waterfallModel(spec({ kind: "waterfall", data: "a,b\nx,10\ny,-30", x: "a", y: "b" }));
 	const total = m.steps[m.steps.length - 1];
@@ -151,7 +168,7 @@ test("comboModel: columns on the left axis, a line on its own right axis through
 	assert.equal(m.ok, true);
 	assert.deepEqual(m.legend, [
 		{ name: "Orders", slot: 1 },
-		{ name: "Rate", slot: 2 },
+		{ name: "Rate (right axis)", slot: 2 },
 	]);
 	assert.deepEqual(
 		m.groups.map((g) => [g.label, g.bar.percent, g.point.left, g.point.top, g.point.text]),

@@ -3,8 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { FOLIO_PLUGIN_ID, FOLIO_VERSION, folioPlugin, normalizeOptions } from "../src/plugin.js";
+import { citationText, DEFAULT_CITATION } from "../src/chart/citation.ts";
+import { sourceHref } from "../src/shared/links.ts";
 import { folioOptions, setFolioOptions } from "../src/shared/options.ts";
 
+const DEFAULTS = { paidLinks: [], brandName: "", citation: "", figureNumbers: true, sourceLinks: "any" };
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 test("version: package.json, FOLIO_VERSION and the changelog agree", () => {
@@ -20,23 +23,49 @@ test("folioPlugin: a native descriptor that points at the package's own entries"
 		format: "native",
 		entrypoint: "emdash-folio",
 		componentsEntry: "emdash-folio/blocks",
-		options: { paidLinks: ["/go/"] },
+		options: { ...DEFAULTS, paidLinks: ["/go/"] },
 	});
 	assert.ok(pkg.exports["."] && pkg.exports["./blocks"], "the descriptor's entries are exported");
-	assert.deepEqual(folioPlugin().options, { paidLinks: [] });
+	assert.deepEqual(folioPlugin().options, DEFAULTS);
 });
 
 test("normalizeOptions: keeps only non-empty string prefixes, trimmed", () => {
-	assert.deepEqual(normalizeOptions({ paidLinks: [" /go/ ", "", 3, null, "https://"] }), { paidLinks: ["/go/", "https://"] });
-	assert.deepEqual(normalizeOptions(null), { paidLinks: [] });
-	assert.deepEqual(normalizeOptions({ paidLinks: "/go/" }), { paidLinks: [] });
+	assert.deepEqual(normalizeOptions({ paidLinks: [" /go/ ", "", 3, null, "https://"] }), { ...DEFAULTS, paidLinks: ["/go/", "https://"] });
+	assert.deepEqual(normalizeOptions(null), DEFAULTS);
+	assert.deepEqual(normalizeOptions({ paidLinks: "/go/" }), DEFAULTS);
+});
+
+test("normalizeOptions: the chart options, each back to its default when it doesn't fit", () => {
+	const set = { paidLinks: [], brandName: "Example Journal", citation: "{title}, {url}", figureNumbers: false, sourceLinks: "own" };
+	assert.deepEqual(normalizeOptions(set), set);
+	assert.equal(normalizeOptions({ citation: false }).citation, false);
+	assert.deepEqual(normalizeOptions({ brandName: 5, citation: true, figureNumbers: "no", sourceLinks: "some" }), DEFAULTS);
+});
+
+test("sourceHref: any safe link, only the site's own pages, or none", () => {
+	const site = new URL("https://www.journal.example/");
+	const href = (v, policy) => sourceHref(v, policy, site);
+	assert.equal(href("https://other.example/x", "any"), "https://other.example/x");
+	assert.equal(href("javascript:alert(1)", "any"), "");
+	assert.equal(href("https://other.example/x", "own"), "");
+	assert.equal(href("https://journal.example.evil.example/", "own"), "");
+	assert.equal(href("https://journal.example/x", "own"), "https://journal.example/x");
+	assert.equal(href("/reports/1", "own"), "/reports/1");
+	assert.equal(href("/reports/1", "none"), "");
+});
+
+test("citationText: fills the template; without a brand its place closes up", () => {
+	const parts = { brand: "Example Journal", title: "Members", url: "https://journal.example/a" };
+	assert.equal(citationText(DEFAULT_CITATION, parts), 'Example Journal, "Members", https://journal.example/a');
+	assert.equal(citationText(DEFAULT_CITATION, { ...parts, brand: "" }), '"Members", https://journal.example/a');
+	assert.equal(citationText("{title} ({brand}). {url}", { ...parts, title: "{url}" }), "{url} (Example Journal). https://journal.example/a");
 });
 
 test("site options: none until createPlugin sets them, then what the descriptor passed", async () => {
 	setFolioOptions(undefined);
-	assert.deepEqual(folioOptions(), { paidLinks: [] });
+	assert.deepEqual(folioOptions(), DEFAULTS);
 	setFolioOptions({ paidLinks: ["/go/"] });
-	assert.deepEqual(folioOptions(), { paidLinks: ["/go/"] });
+	assert.deepEqual(folioOptions(), { ...DEFAULTS, paidLinks: ["/go/"] });
 	setFolioOptions({});
 });
 

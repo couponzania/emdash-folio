@@ -21,9 +21,10 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 ## What you get
 
 - **13 blocks** in the editor's slash menu, under "Folio".
-- **13 chart types** in one chart block, drawn by Folio's own code from pasted data (CSV, tabs straight from a spreadsheet, or semicolons).
+- **14 chart types** in one chart block, drawn by Folio's own code from pasted data (CSV, tabs straight from a spreadsheet, or semicolons).
 - **Server rendered HTML and SVG.** Every number is in the page source, so readers, search engines and AI crawlers see the content without running scripts. Nothing to hydrate, nothing to load late.
-- **Accessible by default.** Each chart has a written description that screen readers announce, and a "Data table" with every value. Tables keep real table markup.
+- **The finding first.** Each chart opens with its key figure and one sentence saying what it shows, and ends with its source, its data and a ready citation.
+- **Accessible by default.** Each chart's finding is also its name for screen readers, and "Show the data" opens a table with every value. Tables keep real table markup.
 - **Phone friendly.** Wide layouts turn into stacked cards on small screens; tables become one card per row. Pages never scroll sideways.
 - **Structured data from the same fields.** The steps block can produce HowTo markup and the review snapshot produces Review markup, so the schema always matches what is on the page.
 - **Checks instead of surprises.** When pasted data doesn't fit a chart (a missing column, text where a number should be, too many slices), the block shows a short note saying why instead of drawing something misleading.
@@ -38,7 +39,7 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 | Steps | `folioSteps` | A numbered process; can also produce the page's HowTo markup |
 | Callout | `folioCallout` | A tip, a warning or a standout finding, set apart from the text |
 | Metric cards | `folioMetrics` | 2 to 4 headline numbers with their source |
-| Chart | `folioChart` | Any of the 13 chart types below |
+| Chart | `folioChart` | Any of the 14 chart types below |
 | Table | `folioTable` | A comparison table from pasted rows, with an optional highlighted column |
 | Timeline | `folioTimeline` | Dated events in order |
 | Pros and cons | `folioProsCons` | What's good and what's not, side by side |
@@ -53,12 +54,13 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 | Chart | Shows |
 |---|---|
 | Bars | Amounts compared or ranked; grouped by series; values below zero diverge from a zero line |
-| Columns | A few periods side by side, single or grouped |
+| Columns | A few periods side by side with one highlighted, or grouped |
 | Line | Change over time, up to 6 lines, with gaps for missing values |
 | Area | A total over time, or up to 4 areas stacked |
 | Stacked bars | Parts of a whole across groups, as totals or as 100% shares |
 | Donut | Parts of one whole, up to 6 slices |
-| Comparison | Two values per row (before and after), sorted by the change |
+| Parts of one whole | The same as a single segmented bar, up to 6 parts |
+| Before and after | Two values per row as a pair of bars, sorted by the change |
 | Scatter | Two measures against each other, coloured by group |
 | Histogram | How one set of values is spread, in equal round ranges |
 | Heatmap | A grid shaded by value |
@@ -66,7 +68,7 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 | Waterfall | Changes adding up to a total |
 | Bars plus a line | Two measures with different units, each on its own axis |
 
-Axes use round steps, labels never shrink on phones, and colours follow a colour-blind-safe palette after your accent colour.
+Axes use round steps, text never shrinks on phones, and the room for labels and values is worked out from the text itself, so long names and figures never collide. Colours follow a colour-blind-safe palette after your accent colour. Hover or tap shows exact values, with CSS alone.
 
 ## Install
 
@@ -103,6 +105,20 @@ folioPlugin({
   // Link prefixes that count as paid or affiliate links. A review snapshot button whose link
   // starts with one gets rel="sponsored nofollow noopener noreferrer". Default: none.
   paidLinks: ["/go/", "https://"],
+
+  // Your site's name, shown under each chart and in its citation. Default: none.
+  brandName: "Example Journal",
+
+  // The "Cite this chart" text. {brand}, {title} and {url} are filled in; false removes it.
+  // Default: '{brand}, "{title}", {url}'. Set `site` in your Astro config for full addresses.
+  citation: '{brand}, "{title}", {url}',
+
+  // Number the charts on a page (Figure 1, Figure 2). Default: true.
+  figureNumbers: true,
+
+  // Source links under charts and metric cards: "any", only your "own" pages, or "none".
+  // A source without a link is still named. Default: "any".
+  sourceLinks: "any",
 });
 ```
 
@@ -112,7 +128,7 @@ Every colour, radius and shadow is a `--folio-*` variable, and every class start
 
 ```css
 .folio {
-  --folio-accent: #0b6bcb;     /* buttons, first chart series, highlights */
+  --folio-accent: #0b6bcb;     /* buttons, key figures, first chart series, highlights */
   --folio-text: #1d1d1f;
   --folio-surface: #ffffff;    /* card backgrounds */
   --folio-border: #e0e0e0;
@@ -121,7 +137,7 @@ Every colour, radius and shadow is a `--folio-*` variable, and every class start
 }
 ```
 
-The full list is at the top of `src/styles/folio.css`. Folio is designed for light themes.
+The full list is at the top of `src/styles/folio.css`. For charts: `--folio-series-1` to `-6` are the series colours (the first is your accent) and `--folio-series-1-ink` to `-6-ink` the figures printed on them; `--folio-dim` is the columns that aren't highlighted, `--folio-past` the earlier of two values, `--folio-track` the empty part of a bar and `--folio-heat` the heatmap's hue. If your accent is very dark, set `--folio-heat` to a lighter colour so the figures on the heatmap stay readable. Folio needs no Tailwind or other CSS framework, and is designed for light themes.
 
 ### Structured data
 
@@ -203,20 +219,22 @@ Review markup: `itemReviewed` (type and name), `reviewRating` (the overall score
 
 ### Chart (`folioChart`)
 
-Thirteen chart types from pasted data, drawn on the server by Folio itself (no chart library). Every chart carries its description for screen readers, a data table behind a "Data table" toggle, an optional note and a linked source.
+Fourteen chart types from pasted data, drawn on the server by Folio itself (no chart library). Every chart shows its finding, with an optional key figure, note and source, a data table behind "Show the data" and a citation behind "Cite this chart".
 
 | Field | Notes |
 |---|---|
-| Chart | **Bars** to compare or rank amounts (horizontal, so labels stay readable on phones; with any value below zero they diverge from a zero line), **Line** for change over time, **Donut** for parts of one whole (up to 6 slices, no negatives). |
-| More charts | **Columns** for a few periods (up to 12; a series column groups up to 4 side by side). **Stacked bars** for parts of a whole across groups (a series column, up to 6 parts; "Stacked bars show" picks totals or 100% shares). **Area** for a total over time (a series column stacks up to 4; every series needs a value at every point). **Comparison** for before and after per row (a series column with exactly two values; rows sorted by the change). |
+| Chart | **Bars** to compare or rank amounts (horizontal, so labels stay readable on phones; with any value below zero they diverge from a zero line), **Line** for change over time (the axis starts at zero unless every value sits above 40% of the highest), **Donut** or **Parts of one whole** (a single segmented bar) for parts of one whole (up to 6, no negatives). |
+| More charts | **Columns** for a few periods (up to 12; a series column groups up to 4 side by side). **Stacked bars** for parts of a whole across groups (a series column, up to 6 parts; "Stacked bars show" picks totals or 100% shares). **Area** for a total over time (a series column stacks up to 4; every series needs a value at every point). **Before and after** for a pair of bars per row (a series column with exactly two values; rows sorted by the change). |
 | Analysis charts | **Scatter** for two measures against each other (numbers in both columns; a series column colours the dots; at least 3 points). **Histogram** for how one column's values spread (no label column; equal round ranges, the bins field or an automatic count). **Heatmap** for a grid shaded by value (the x column across, the series column down; up to 12 by 20; empty cells blank). **Funnel** for stages people drop out of (up to 8, each with its share of the stage before). **Waterfall** for changes adding up to a total (each row is a change, the first usually the starting amount; a closing total bar; up to 12). **Bars plus a line** for two measures with different units (the value column as columns, the line column on its own right axis; up to 12). |
+| Column to highlight | The last (default), the highest, or none. Columns without a series column only. |
 | Stacked bars show | Totals (longer bars for bigger totals) or Shares (every bar 100%). Stacked bars only. |
 | Column for the line, its unit | Bars plus a line only. |
 | Unit along the bottom | Scatter only, e.g. `$` or `%`. |
 | Number of ranges | Histogram only, 2 to 30. Blank: chosen from the number of values. |
 | Label of the final bar | Waterfall only. Default "Total". |
 | Title | Shown above the chart. |
-| What it shows | Required. One sentence with the finding; screen readers read it as the chart. |
+| Key figure | Optional. The one number to remember, printed large beside the finding. |
+| The finding | Required. One sentence saying what the chart shows; it is also the chart's name for screen readers. |
 | Data | CSV, tab separated (pasted from a spreadsheet) or semicolon separated. The first row names the columns. Values may carry thousands separators, a leading currency sign or a trailing %. Up to 500 rows. |
 | Column for the labels / along the bottom | The x column, matched without regard to case. On a line, numbers (years) are spaced by value, text evenly in row order. |
 | Column of values | Must be numbers. Lines allow empty cells (a gap); bars and donuts don't. |
@@ -224,7 +242,7 @@ Thirteen chart types from pasted data, drawn on the server by Folio itself (no c
 | Unit | `%`, a currency sign (`$`, `₹`, `€`, `£`, `¥`) or a word (`million`). |
 | Note, source, source link | Under the chart. Every chart of real data should name its source and date. |
 
-A chart that can't be drawn shows a short note saying why, and logs it. Layout comes from fixed formulas in `src/chart/rules.ts` (nice axis ticks, bar widths, line positions on a 1000 by 1000 plot, donut arcs), all tested.
+A chart that can't be drawn shows a short note saying why, and logs it. Layout comes from fixed formulas in `src/chart/` (nice axis ticks, bar widths, line positions on a 1000 by 1000 plot, donut arcs, and in `sizing.ts` the room each label needs), all tested. `tests/render.test.mjs` builds a page with every type.
 
 ### TL;DR (`folioTldr`)
 

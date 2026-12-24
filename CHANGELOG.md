@@ -2,6 +2,32 @@
 
 Every change to Folio gets an entry and a version bump (semver), released as a `v{version}` tag. The version lives in `package.json` and `FOLIO_VERSION` in `src/plugin.js`; a test fails if they or this file disagree.
 
+## 0.9.0 (unreleased)
+
+A new design for every chart, and charts that make room for their own text. Saved charts keep working: no field or chart type was removed or renamed.
+
+- **New design**: a light panel with a figure number, the title, an optional **key figure** printed large beside the finding, thin marks, one highlighted column, and a foot with the source, "Show the data" and "Cite this chart".
+- **Room for labels and values**: the value column, the axis, column labels and phone labels are sized on the server from the text they hold (`src/chart/sizing.ts`), so a long figure or name no longer covers a bar, touches its neighbour or leaves the panel. Figures print inside a segment only where they fit. Charts respond to the width of their own column, not only the screen's.
+- New chart type **Parts of one whole** (`share`): one segmented bar, up to 6 parts. Donut stays.
+- New chart fields **Key figure** (`figure`) and **Column to highlight** (`highlight`: last, highest or none).
+- New options: `brandName`, `citation`, `figureNumbers` and `sourceLinks` (also used by metric cards). The defaults keep source links as they were.
+- Tooltips on columns, lines, areas, scatter, histogram and segmented bars, in CSS only; on a line they list every series at that point.
+- Waterfall steps become rows on phones, and wherever their names don't fit, so every step stays named.
+
+**What looks different on a saved chart**
+
+- The description, before now only read by screen readers, is shown as the finding.
+- **Columns** light the last one unless "Column to highlight" says otherwise.
+- **Before and after** (`compare`) is a pair of bars per row instead of two joined dots, still sorted by the change.
+- **Line**: when every value sits high (the lowest above 40% of the highest), the axis no longer starts at zero, and the latest value is printed at the end of a single line.
+
+**Breaking for sites that style Folio themselves**
+
+- Chart class names inside `.folio-chart` changed (for example `folio-bars__*` is now `folio-rows__*`), and `charts-more.css` is gone. Colours and sizes set through `--folio-*` variables carry on working.
+- `--folio-series-1` now follows `--folio-accent` unless set, and the sixth series is violet, because grey now means the earlier of two values.
+- New variables: `--folio-track`, `--folio-past`, `--folio-dim`, `--folio-dim-hover`, `--folio-heat` and `--folio-series-1-ink` to `-6-ink`.
+- Chart styles are no longer part of `emdash-folio/styles.css`; the chart block loads its own.
+
 ## 0.8.0 (2026-11-05)
 
 - **Breaking for sites that relied on it:** Folio no longer reads any `--cz-*` variables. Its defaults are now plain, neutral values. A site that wants its own colours sets `--folio-*` variables in a plain `.folio { … }` rule (see Styling in the README).

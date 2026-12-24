@@ -1,0 +1,27 @@
+---
+// The shared frame behind every chart with axes: hairlines, their figures on the left (and on the
+// right for a second axis), and a word unit named once above each axis.
+import type { Tick } from "./rules.ts";
+
+interface Props {
+	ticks: Tick[];
+	unit?: string;
+	ticks2?: Tick[];
+	unit2?: string;
+}
+
+const { ticks, unit, ticks2 = [], unit2 } = Astro.props;
+---
+
+{unit && <p class="folio-axes__unit">{unit}</p>}
+{unit2 && <p class="folio-axes__unit is-right">{unit2}</p>}
+<div class="folio-axes__grid">
+	{ticks.map((t) => (
+		<span class:list={["folio-axes__line", t.value === 0 && ticks[0].value < 0 && "is-zero"]} style={`top:${t.percent}%`}>
+			<span>{t.label}</span>
+		</span>
+	))}
+	{ticks2.map((t) => (
+		<span class="folio-axes__tick2" style={`top:${t.percent}%`}>{t.label}</span>
+	))}
+</div>

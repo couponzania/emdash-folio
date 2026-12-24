@@ -1,0 +1,703 @@
+/* Folio charts: the panel every kind shares, rows of bars, and the frame of axes with columns and
+   lines. Only --folio-* variables (folio.css); the ones set inline carry sizes worked out from the
+   chart's own text (src/chart/sizing.ts). The plot is a container, so a narrow column on a wide
+   screen gets the phone layout too. The other kinds are in charts-extra.css. */
+
+.folio [data-slot="1"] {
+	--folio-c: var(--folio-series-1);
+	--folio-c-ink: var(--folio-series-1-ink);
+}
+.folio [data-slot="2"] {
+	--folio-c: var(--folio-series-2);
+	--folio-c-ink: var(--folio-series-2-ink);
+}
+.folio [data-slot="3"] {
+	--folio-c: var(--folio-series-3);
+	--folio-c-ink: var(--folio-series-3-ink);
+}
+.folio [data-slot="4"] {
+	--folio-c: var(--folio-series-4);
+	--folio-c-ink: var(--folio-series-4-ink);
+}
+.folio [data-slot="5"] {
+	--folio-c: var(--folio-series-5);
+	--folio-c-ink: var(--folio-series-5-ink);
+}
+.folio [data-slot="6"] {
+	--folio-c: var(--folio-series-6);
+	--folio-c-ink: var(--folio-series-6-ink);
+}
+.folio .is-lit {
+	--folio-c: var(--folio-accent);
+}
+.folio .is-past {
+	--folio-c: var(--folio-past);
+}
+
+/* The panel */
+:where(body) {
+	counter-reset: folio-figure;
+}
+.folio.folio-chart {
+	margin: 2rem 0;
+	padding: 1.5rem 1.625rem 1rem;
+	/* A label's box may be wider than its words; it must not widen the page. */
+	overflow-x: clip;
+	border: 1px solid var(--folio-border);
+	border-radius: var(--folio-radius-lg);
+	background: var(--folio-surface);
+	font-size: 0.875rem;
+	line-height: 1.5;
+	print-color-adjust: exact;
+}
+.folio .folio-chart__num {
+	counter-increment: folio-figure;
+	margin: 0 0 0.625rem;
+	color: var(--folio-text-2);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+.folio .folio-chart__num::before {
+	content: "Figure " counter(folio-figure);
+}
+.folio .folio-chart__title {
+	margin: 0;
+	color: var(--folio-text);
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+.folio .folio-chart__readout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1.25rem;
+	padding-bottom: 1.25rem;
+	border-bottom: 1px solid var(--folio-border);
+}
+.folio .folio-chart__title + .folio-chart__readout {
+	margin-top: 1rem;
+}
+.folio .folio-chart__figure {
+	margin: 0;
+	color: var(--folio-accent);
+	font-size: 2.25rem;
+	font-weight: 600;
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+}
+.folio .folio-chart__finding {
+	flex: 1 1 16rem;
+	max-width: 60ch;
+	margin: 0;
+	color: var(--folio-text-2);
+	font-size: 0.875rem;
+	line-height: 1.55;
+}
+.folio .folio-chart__plot {
+	margin-top: 1.375rem;
+	container: folio-plot / inline-size;
+}
+.folio .folio-chart__legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem 1.25rem;
+	margin: 1.25rem 0 -0.375rem;
+	padding: 0;
+	color: var(--folio-text-2);
+	font-size: 0.8125rem;
+	list-style: none;
+}
+.folio .folio-chart__legend.is-below {
+	margin: 0.875rem 0 0;
+}
+.folio .folio-chart__legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+}
+.folio .folio-chart__legend b {
+	color: var(--folio-text);
+	font-weight: 600;
+}
+.folio .folio-swatch {
+	flex: none;
+	width: 0.875rem;
+	height: 0.375rem;
+	border-radius: 3px;
+	background: var(--folio-c);
+}
+.folio .folio-chart__note {
+	margin: 1rem 0 0;
+	color: var(--folio-text-muted);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+}
+
+/* The foot: source, the data, the citation, the site's name */
+.folio .folio-chart__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem 1.5rem;
+	margin-top: 1.25rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--folio-border);
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1.5;
+}
+.folio .folio-chart__source {
+	margin: 0;
+	font-size: inherit;
+}
+.folio .folio-chart__source a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+.folio .folio-chart__tools {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 1.125rem;
+	min-width: 0;
+	margin-left: auto;
+}
+.folio .folio-chart__tools:has([open]) {
+	flex-basis: 100%;
+}
+.folio .folio-chart__more {
+	margin: 0;
+}
+.folio .folio-chart__more[open] {
+	order: 9;
+	flex: 1 0 100%;
+	min-width: 0;
+}
+.folio .folio-chart__more summary {
+	padding: 0.125rem 0;
+	color: var(--folio-link);
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+.folio .folio-chart__more summary::-webkit-details-marker {
+	display: none;
+}
+.folio .folio-chart__more summary:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.folio .folio-chart__more summary:focus-visible,
+.folio .folio-chart__source a:focus-visible {
+	border-radius: 4px;
+	outline: 2px solid var(--folio-link);
+	outline-offset: 2px;
+}
+.folio .folio-chart__brand {
+	color: var(--folio-text);
+	font-weight: 700;
+}
+.folio .folio-chart__cite {
+	margin: 0.5rem 0 0;
+	padding: 0.625rem 0.75rem;
+	border-radius: 6px;
+	background: var(--folio-fill);
+	color: var(--folio-text);
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
+	user-select: all;
+}
+.folio .folio-chart__scroll {
+	margin-top: 0.5rem;
+	overflow-x: auto;
+}
+.folio .folio-chart__scroll table {
+	width: 100%;
+	margin: 0;
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+.folio .folio-chart__scroll :is(th, td) {
+	padding: 0.375rem 0.625rem;
+	border: 0;
+	border-bottom: 1px solid var(--folio-border);
+	background: none;
+	color: var(--folio-text);
+	font-weight: 400;
+	text-align: left;
+}
+.folio .folio-chart__scroll thead th {
+	color: var(--folio-text-muted);
+	font-weight: 600;
+}
+.folio .folio-chart__scroll :is(th, td):last-child {
+	text-align: right;
+}
+
+/* Tooltip, on hover or tap; the data table carries every value too. Near a side it opens inward. */
+.folio [data-tip] {
+	outline: none;
+}
+.folio [data-tip]:is(:hover, :focus)::after {
+	content: attr(data-tip);
+	position: absolute;
+	bottom: calc(100% + 0.5rem);
+	left: 50%;
+	z-index: 3;
+	width: max-content;
+	padding: 0.25rem 0.625rem;
+	border-radius: 6px;
+	background: var(--folio-dark);
+	color: var(--folio-surface);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.5;
+	text-align: left;
+	white-space: pre;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+.folio [data-edge="start"]:is(:hover, :focus)::after {
+	left: 0;
+	transform: none;
+}
+.folio [data-edge="end"]:is(:hover, :focus)::after {
+	right: 0;
+	left: auto;
+	transform: none;
+}
+
+/* Rows: label, track, value */
+.folio .folio-rows {
+	display: grid;
+	grid-template-columns: fit-content(36%) minmax(0, 1fr);
+	align-items: center;
+	gap: 0.75rem 1.125rem;
+}
+.folio .folio-rows__label {
+	min-width: 0;
+	color: var(--folio-text);
+	font-size: 0.875rem;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+.folio .folio-rows__set {
+	display: grid;
+	gap: 0.375rem;
+}
+.folio .folio-rows__pair {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) min(var(--folio-val, 4.2em), 55%);
+	align-items: center;
+	gap: 0.75rem;
+	font-size: 0.8125rem;
+}
+.folio .folio-rows__track {
+	position: relative;
+	display: block;
+	height: 0.625rem;
+	border-radius: 5px;
+	background: var(--folio-track);
+}
+.folio .is-grouped .folio-rows__track {
+	height: 0.5rem;
+}
+.folio .folio-rows__track.has-zero::before {
+	content: "";
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	left: var(--folio-zero);
+	z-index: 1;
+	width: 1px;
+	background: var(--folio-text-muted);
+}
+.folio .folio-rows__fill {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	border-radius: 5px;
+	background: var(--folio-c);
+}
+.folio .folio-rows__val {
+	color: var(--folio-text);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.35;
+	text-align: right;
+}
+.folio .folio-rows__val.is-past {
+	color: var(--folio-text-muted);
+	font-weight: 400;
+}
+
+/* Segmented bars: stacked bars and parts of one whole, split by a gap of the panel's colour */
+.folio .folio-stack.is-share .folio-rows__pair {
+	grid-template-columns: minmax(0, 1fr);
+}
+.folio .folio-segs {
+	display: flex;
+	gap: 2px;
+	height: 1.375rem;
+}
+.folio .folio-segs--share {
+	height: 1.875rem;
+}
+.folio .folio-segs__seg {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-width: 2px;
+	padding-left: 0.5rem;
+	border-radius: 4px;
+	background: var(--folio-c);
+	color: var(--folio-c-ink);
+	font-size: 0.75rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+/* A sliver keeps its true width: no padding where no figure is printed. */
+.folio .folio-segs__seg:empty {
+	padding: 0;
+}
+
+/* Axes: room for the figures on the left, the labels below, and any end value on the right */
+.folio .folio-axes {
+	--folio-top: 1.5rem;
+	--folio-below: calc(0.875rem + var(--folio-lines, 1) * 1rem);
+	--folio-lines: var(--folio-lines-wide, 1);
+	--folio-step: var(--folio-step-wide, 1);
+	position: relative;
+	height: calc(12.875rem + var(--folio-top) + var(--folio-below));
+}
+.folio .folio-axes.has-unit {
+	--folio-top: 2.625rem;
+}
+.folio .folio-axes.has-note {
+	--folio-below: 3rem;
+}
+.folio .folio-axes__unit {
+	position: absolute;
+	top: 0;
+	left: 0;
+	margin: 0;
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+}
+.folio .folio-axes__unit.is-right {
+	right: 0;
+	left: auto;
+}
+.folio :is(.folio-axes__grid, .folio-axes__plot) {
+	position: absolute;
+	top: var(--folio-top);
+	right: var(--folio-right, 0px);
+	bottom: var(--folio-below);
+	left: var(--folio-axis, 2.75rem);
+}
+.folio .folio-axes__line {
+	position: absolute;
+	right: 0;
+	left: 0;
+	border-top: 1px solid var(--folio-border);
+}
+.folio .folio-axes__line.is-zero {
+	border-color: var(--folio-text-muted);
+}
+.folio :is(.folio-axes__line span, .folio-axes__tick2) {
+	position: absolute;
+	top: 0;
+	right: calc(100% + 0.625rem);
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.5;
+	white-space: nowrap;
+	transform: translateY(-50%);
+}
+.folio .folio-axes__tick2 {
+	right: auto;
+	left: calc(100% + 0.625rem);
+}
+.folio .folio-axes__plot svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+.folio .folio-axes__xs {
+	position: absolute;
+	top: calc(100% - var(--folio-below) + 0.5625rem);
+	right: var(--folio-right, 0px);
+	left: var(--folio-axis, 2.75rem);
+}
+.folio .folio-axes__xs span {
+	position: absolute;
+	top: 0;
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+.folio .folio-axes__note {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: var(--folio-axis, 2.75rem);
+	margin: 0;
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	text-align: center;
+}
+
+/* Columns: the highlighted one in the accent colour, the others a tint of it */
+.folio .folio-cols__row {
+	display: flex;
+}
+.folio .folio-cols__col {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+}
+.folio .folio-cols__col > .folio-cols__bar {
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	width: min(1.5rem, 56%);
+	border-radius: 5px 5px 0 0;
+	background: var(--folio-dim);
+	transform: translateX(-50%);
+}
+.folio .folio-cols__col.is-lit > .folio-cols__bar,
+.folio .folio-cols__col > .folio-cols__bar[data-slot] {
+	background: var(--folio-c);
+}
+.folio .folio-cols__col:not(.is-lit):is(:hover, :focus) > .folio-cols__bar:not([data-slot]) {
+	background: var(--folio-dim-hover);
+}
+.folio .folio-cols__group {
+	position: absolute;
+	inset: 0 0 0 50%;
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	width: min(4.75rem, 86%);
+	transform: translateX(-50%);
+}
+.folio .folio-cols__group .folio-cols__bar {
+	position: relative;
+	flex: 1 1 0;
+	border-radius: 4px 4px 0 0;
+	background: var(--folio-c);
+}
+.folio .folio-cols__val {
+	position: absolute;
+	bottom: calc(100% + 0.25rem);
+	left: 50%;
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1rem;
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+.folio .is-lit .folio-cols__val {
+	color: var(--folio-text);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+.folio .folio-cols__x {
+	position: absolute;
+	top: calc(100% + 0.5625rem);
+	left: calc(50% - var(--folio-step) * 50%);
+	width: calc(var(--folio-step) * 100%);
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+.folio .is-lit .folio-cols__x {
+	color: var(--folio-text);
+	font-weight: 600;
+}
+
+/* Lines and areas: the latest value at the end; hover or tap shows every series at that point */
+.folio .folio-line {
+	--folio-right: 0.75rem;
+}
+.folio .folio-line.has-end {
+	--folio-right: var(--folio-end);
+}
+.folio .folio-line__path {
+	fill: none;
+	stroke: var(--folio-c);
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.folio .folio-line__wash {
+	fill: var(--folio-c);
+	fill-opacity: 0.1;
+	stroke: none;
+}
+.folio .folio-line__wash.is-stacked {
+	fill-opacity: 0.3;
+}
+.folio .folio-line__dot {
+	position: absolute;
+	width: 0.6875rem;
+	height: 0.6875rem;
+	border-radius: 50%;
+	background: var(--folio-c);
+	box-shadow: 0 0 0 3px var(--folio-surface);
+	pointer-events: none;
+	transform: translate(-50%, -50%);
+}
+.folio .folio-line__end {
+	position: absolute;
+	left: calc(var(--folio-at) + 0.875rem);
+	color: var(--folio-text);
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateY(-50%);
+}
+.folio .folio-line__hit {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: clamp(4px, var(--folio-hit), 1.5rem);
+	transform: translateX(-50%);
+}
+.folio .folio-line__hit:is(:hover, :focus) {
+	background: linear-gradient(var(--folio-border-strong), var(--folio-border-strong)) center / 1px 100% no-repeat;
+}
+.folio .folio-line__hit:is(:hover, :focus) {
+	z-index: 2;
+}
+.folio .folio-line__hit i {
+	position: absolute;
+	left: 50%;
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 50%;
+	background: var(--folio-c);
+	box-shadow: 0 0 0 3px var(--folio-surface);
+	opacity: 0;
+	transform: translate(-50%, -50%);
+}
+.folio .folio-line__hit:is(:hover, :focus) i {
+	opacity: 1;
+}
+.folio .folio-line__hit[data-tip]:is(:hover, :focus)::after {
+	bottom: calc(100% - var(--folio-y) + 0.875rem);
+}
+.folio .folio-line__hit[data-edge="start"]:is(:hover, :focus)::after {
+	left: calc(50% - 0.75rem);
+}
+.folio .folio-line__hit[data-edge="end"]:is(:hover, :focus)::after {
+	right: calc(50% - 0.75rem);
+}
+
+@container folio-plot (min-width: 560.01px) {
+	.folio .folio-segs .is-phone-only {
+		display: none;
+	}
+	.folio .is-minor-wide :is(.folio-cols__x, .folio-cols__val),
+	.folio .folio-axes__xs .is-minor-wide {
+		visibility: hidden;
+	}
+}
+
+@container folio-plot (max-width: 560px) {
+	.folio .folio-segs .is-wide-only {
+		display: none;
+	}
+	.folio .folio-rows {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0.25rem;
+	}
+	.folio .folio-rows__set {
+		margin-bottom: 0.625rem;
+	}
+	.folio .folio-axes {
+		--folio-lines: var(--folio-lines-phone, 1);
+		--folio-step: var(--folio-step-phone, 1);
+		height: calc(11rem + var(--folio-top) + var(--folio-below));
+	}
+	.folio .is-minor :is(.folio-cols__x, .folio-cols__val),
+	.folio .folio-axes__xs .is-minor {
+		visibility: hidden;
+	}
+	/* Few labels kept: those at the sides open inward. */
+	.folio .is-sparse .folio-cols__col:is(:first-child, :nth-last-child(1 of .folio-cols__col)) .folio-cols__x {
+		width: calc((var(--folio-step) + 1) * 50%);
+		min-width: min-content;
+		overflow-wrap: break-word;
+	}
+	.folio .is-sparse .folio-cols__col:first-child :is(.folio-cols__x, .folio-cols__val) {
+		left: 0;
+		text-align: left;
+		transform: none;
+	}
+	.folio .is-sparse .folio-cols__col:nth-last-child(1 of .folio-cols__col) :is(.folio-cols__x, .folio-cols__val) {
+		right: 0;
+		left: auto;
+		text-align: right;
+		transform: none;
+	}
+	.folio .folio-axes__xs span:first-child {
+		transform: none;
+	}
+	.folio .folio-axes__xs span:last-child {
+		transform: translateX(-100%);
+	}
+	/* The two ends share the width: a long date wraps before it meets the other. */
+	.folio .folio-axes__xs span:is(:first-child, :last-child) {
+		width: max-content;
+		max-width: 48%;
+		white-space: normal;
+	}
+	.folio .folio-axes__xs span:last-child {
+		text-align: right;
+	}
+	/* A narrow plot keeps its full width: the end value sits above the last point, not beside it. */
+	.folio .folio-line,
+	.folio .folio-line.has-end {
+		--folio-right: 0.5rem;
+	}
+	.folio .folio-line__end {
+		right: calc(100% - var(--folio-at));
+		left: auto;
+		padding: 0 0.25rem;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--folio-surface) 85%, transparent);
+		transform: translateY(calc(-100% - 0.625rem));
+	}
+}
+
+@media (max-width: 640px) {
+	.folio.folio-chart {
+		padding: 1.125rem 1rem 0.75rem;
+	}
+	.folio .folio-chart__tools {
+		margin-left: 0;
+	}
+}

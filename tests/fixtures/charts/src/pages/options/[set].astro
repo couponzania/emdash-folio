@@ -1,0 +1,18 @@
+---
+// One chart under each set of site options.
+import Chart from "../../../../../../src/chart/Chart.astro";
+import { setFolioOptions } from "../../../../../../src/shared/options.ts";
+import { kinds } from "../../charts.ts";
+
+export function getStaticPaths() {
+	return [
+		{ params: { set: "brand" }, props: { options: { brandName: "Example Journal", sourceLinks: "own" } } },
+		{ params: { set: "plain" }, props: { options: { figureNumbers: false, citation: false } } },
+	];
+}
+
+setFolioOptions(Astro.props.options);
+const [node] = kinds;
+---
+
+<Chart node={node} />

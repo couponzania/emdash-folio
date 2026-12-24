@@ -7,7 +7,7 @@ export const CHART_TYPE = "folioChart";
 export const chartBlock: PortableTextBlockConfig = {
 	type: CHART_TYPE,
 	label: "Chart",
-	description: "Thirteen chart types from pasted data, drawn on the server with a data table",
+	description: "Fourteen chart types from pasted data, with the key figure, the finding, a data table and the source",
 	category: "Folio",
 	fields: [
 		{
@@ -18,10 +18,11 @@ export const chartBlock: PortableTextBlockConfig = {
 				{ label: "Bars: compare or rank amounts", value: "bar" },
 				{ label: "Line: change over time", value: "line" },
 				{ label: "Donut: parts of one whole (up to 6)", value: "donut" },
-				{ label: "Columns: a few periods side by side (up to 12)", value: "column" },
+				{ label: "Parts of one whole as a single bar (up to 6)", value: "share" },
+				{ label: "Columns: a few periods side by side (up to 12; the last is highlighted)", value: "column" },
 				{ label: "Stacked bars: parts of a whole across groups (needs a series column)", value: "stacked" },
 				{ label: "Area: a total over time (a series column stacks up to 4)", value: "area" },
-				{ label: "Comparison: before and after per row (a series column with exactly 2 values)", value: "compare" },
+				{ label: "Before and after: two values per row (a series column with exactly 2 values)", value: "compare" },
 				{ label: "Scatter: two measures against each other (numbers in both columns)", value: "scatter" },
 				{ label: "Histogram: how one column's values are spread (no label column)", value: "histogram" },
 				{ label: "Heatmap: a grid shaded by value (columns across, series down)", value: "heatmap" },
@@ -31,12 +32,13 @@ export const chartBlock: PortableTextBlockConfig = {
 			],
 		},
 		{ type: "text_input", action_id: "title", label: "Title", placeholder: "Amazon Prime members worldwide, 2020 to 2025" },
+		{ type: "text_input", action_id: "figure", label: "Key figure (optional, shown large)", placeholder: "250 million" },
 		{
 			type: "text_input",
 			action_id: "description",
-			label: "What it shows (required)",
+			label: "The finding (required)",
 			multiline: true,
-			placeholder: "One sentence with the finding: Prime members grew from 150 million in 2020 to 250 million in 2025.",
+			placeholder: "One sentence, shown beside the key figure: Prime members grew from 150 million in 2020 to 250 million in 2025.",
 		},
 		{
 			type: "text_input",
@@ -55,6 +57,16 @@ export const chartBlock: PortableTextBlockConfig = {
 			options: [
 				{ label: "Totals: longer bars for bigger totals", value: "total" },
 				{ label: "Shares: every bar as 100%", value: "share" },
+			],
+		},
+		{
+			type: "select",
+			action_id: "highlight",
+			label: "Column to highlight (columns only)",
+			options: [
+				{ label: "The last one: the latest period (default)", value: "last" },
+				{ label: "The highest value: for categories and other non time order", value: "max" },
+				{ label: "None", value: "none" },
 			],
 		},
 		{ type: "text_input", action_id: "yUnit", label: "Unit (optional)", placeholder: "%, $, ₹, million" },

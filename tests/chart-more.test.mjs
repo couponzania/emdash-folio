@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { areaModel, columnModel, compareModel, MAX_COLUMNS, stackModel } from "../src/chart/more-rules.ts";
+import { areaModel, columnModel, compareModel, MAX_COLUMNS, shareModel, stackModel } from "../src/chart/more-rules.ts";
 import { chartSpec } from "../src/chart/rules.ts";
 
 const spec = (over) => {
@@ -40,6 +40,41 @@ test("columnModel: heights from zero on nice ticks, values as text", () => {
 	const word = columnModel(spec({ kind: "column", data: "Y,v\n1,5", x: "y", y: "v", yUnit: "million" }));
 	assert.equal(word.unitNote, "million");
 	assert.equal(word.columns[0].text, "5 million");
+	assert.equal(word.columns[0].short, "5", "the unit is already named above the axis");
+});
+
+test("columnModel: the last period is lit unless set; phones keep every other label, counted from the lit one", () => {
+	const data = "Year,v\n2019,41\n2020,52\n2021,55\n2022,58";
+	const of = (over) => columnModel(spec({ kind: "column", data, x: "year", y: "v", ...over })).columns;
+	assert.deepEqual(of({}).map((c) => [c.lit, c.minor]), [[false, true], [false, false], [false, true], [true, false]]);
+	const max = of({ highlight: "max", data: "Year,v\nJan,15\nFeb,24\nMar,15\nApr,10" });
+	assert.deepEqual(max.map((c) => [c.lit, c.minor]), [[false, true], [true, false], [false, true], [false, false]]);
+	assert.equal(of({ highlight: "none" }).some((c) => c.lit), false);
+	assert.equal(of({ data: "Year,v\n2020,1\n2021,2\n2022,3" }).some((c) => c.minor), false, "three columns all keep theirs");
+});
+
+test("columnModel: the longer the labels or values, the fewer are kept, and the lit one always is", () => {
+	const months = "January February March April May June July August September October November December".split(" ");
+	const m = columnModel(spec({ kind: "column", highlight: "max", yUnit: "%", x: "m", y: "v", data: `m,v\n${months.map((name, i) => `${name},${i === 10 ? 250.5 : 100.5 + i}`).join("\n")}` }));
+	assert.deepEqual(m.steps, { phone: 5, wide: 2 });
+	assert.deepEqual(m.columns.filter((c) => !c.minor).map((c) => c.label), ["January", "June", "November"]);
+	assert.equal(m.columns[10].minorWide, false);
+});
+
+test("shareModel: shares in order; a part too narrow for its figure prints none inside", () => {
+	const m = shareModel(spec({ kind: "share", data: "a,v\nSearch,38\nEmail,24\nOther,3", x: "a", y: "v" }));
+	assert.deepEqual(m.parts.map((p) => [p.text, p.inline]), [["58%", true], ["37%", true], ["4.6%", false]]);
+	assert.match(shareModel(spec({ kind: "share", data: "a,v\nx,-1", x: "a", y: "v" })).reason, /negative/);
+	assert.match(shareModel(spec({ kind: "share", data: "a,v\nx,0", x: "a", y: "v" })).reason, /zero/);
+	assert.match(shareModel(spec({ kind: "share", data: "a,v\n1,1\n2,1\n3,1\n4,1\n5,1\n6,1\n7,1", x: "a", y: "v" })).reason, /past 6/);
+	assert.match(shareModel(spec({ kind: "share", data: "a,s,v\nx,p,1", x: "a", y: "v", series: "s" })).reason, /one series/);
+});
+
+test("stackModel: a figure is printed inside its segment only where it fits on a phone", () => {
+	const m = stackModel(spec({ kind: "stacked", yUnit: "billion dollars", data: "a,s,v\nX,One,1234.5\nX,Two,30", x: "a", y: "v", series: "s" }));
+	assert.equal(m.rows[0].segments[0].inline, false);
+	const short = stackModel(spec({ kind: "stacked", data: "a,s,v\nX,One,60\nX,Two,40", x: "a", y: "v", series: "s" }));
+	assert.deepEqual(short.rows[0].segments.map((g) => g.inline), [true, true]);
 });
 
 test("columnModel: a series column groups columns side by side, in legend order", () => {
@@ -165,12 +200,12 @@ test("areaModel: no gaps, no negatives, at most four areas", () => {
 
 const compareData = "Category,Year,Rate\nTravel,2025,18\nTravel,2026,41\nFashion,2025,30\nFashion,2026,44\nElectronics,2025,22\nElectronics,2026,29";
 
-test("compareModel: two series on one scale, earlier grey, sorted by the change", () => {
+test("compareModel: two series on one scale from zero, earlier muted, sorted by the change", () => {
 	const m = compareModel(spec({ kind: "compare", data: compareData, x: "category", y: "rate", series: "year", yUnit: "%" }));
 	assert.equal(m.ok, true);
 	assert.deepEqual(m.legend, [
-		{ name: "2025", slot: 6 },
-		{ name: "2026", slot: 1 },
+		{ name: "2025", slot: 6, tone: "past" },
+		{ name: "2026", slot: 1, tone: "lit" },
 	]);
 	assert.deepEqual(
 		m.rows.map((r) => [r.label, r.change]),
@@ -180,8 +215,15 @@ test("compareModel: two series on one scale, earlier grey, sorted by the change"
 			["Electronics", 7],
 		],
 	);
-	assert.deepEqual(m.rows[0].from, { value: 18, at: 36, text: "18%" }, "scale 0 to 50");
-	assert.equal(m.rows[0].to.at, 82);
+	assert.deepEqual(m.rows[0].from, { value: 18, text: "18%", percent: 40.91 }, "the largest value, 44, fills the track");
+	assert.equal(m.rows[1].to.percent, 100);
+	assert.equal("zero" in m, false);
+});
+
+test("compareModel: values below zero still draw, from a zero line", () => {
+	const m = compareModel(spec({ kind: "compare", data: "a,s,v\nx,p,-10\nx,q,30", x: "a", y: "v", series: "s" }));
+	assert.equal(m.zero, 25);
+	assert.deepEqual([m.rows[0].from.left, m.rows[0].from.width, m.rows[0].to.left, m.rows[0].to.width], [0, 25, 25, 75]);
 });
 
 test("compareModel: needs exactly two series and both values per row", () => {

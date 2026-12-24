@@ -15,12 +15,13 @@ export interface MetricsData {
 	source?: { name: string; href?: string };
 }
 
-export function metricsData(node: Record<string, unknown>): MetricsData {
+/** `linkOf` is the site's rule for source links; "" leaves the source named without one. */
+export function metricsData(node: Record<string, unknown>, linkOf: (v: unknown) => string = safeHref): MetricsData {
 	const cards = rowsOf(node.cards)
 		.map((r) => ({ value: text(r.value), label: text(r.label), context: text(r.context) }))
 		.filter((c) => c.value !== "" && c.label !== "")
 		.slice(0, MAX_METRICS);
 	const name = text(node.sourceName);
-	const href = safeHref(node.sourceLink);
+	const href = linkOf(node.sourceLink);
 	return { cards, ...(name ? { source: { name, ...(href ? { href } : {}) } } : {}) };
 }

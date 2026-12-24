@@ -183,6 +183,15 @@ test("barModel: values below zero diverge from a zero line; all positive keeps t
 	assert.equal("left" in plain.rows[0].bars[0], false, "positive bars render exactly as before");
 });
 
+test("chartSpec: the key figure, the highlighted column and the site's rule for source links", () => {
+	const s = chartSpec(node({ figure: " 250 million ", highlight: "max", sourceName: "Report", sourceLink: "https://other.example/x" }), () => "");
+	assert.equal(s.figure, "250 million");
+	assert.equal(s.highlight, "max");
+	assert.deepEqual(s.source, { name: "Report" });
+	assert.equal(chartSpec(node({ highlight: "nonsense" })).highlight, "last");
+	assert.equal(chartSpec(node()).figure, "", "charts saved before the key figure existed");
+});
+
 test("barModel: refuses more than four series", () => {
 	const five = "A,S,B\n" + ["a", "b", "c", "d", "e"].map((s) => `x,${s},1`).join("\n");
 	assert.equal(barModel(chartSpec(node({ data: five, x: "a", y: "b", series: "s" }))).reason, "Too many series for bars: 5 (at most 4).");
@@ -191,14 +200,16 @@ test("barModel: refuses more than four series", () => {
 test("lineModel: positions on a 1000 by 1000 plot, y from nice ticks, gaps split the line", () => {
 	const m = lineModel(chartSpec(node({ kind: "line", data: "Year,Members\n2020,150\n2021,\n2022,200\n2025,250", x: "year", y: "members" })));
 	assert.equal(m.ok, true);
+	// The lowest value is above 40% of the highest, so the axis starts a little below it, not at zero.
+	assert.equal(m.fromZero, false);
 	assert.deepEqual(
 		m.yTicks.map((t) => [t.label, t.percent]),
 		[
-			["0", 100],
-			["50", 80],
-			["100", 60],
-			["150", 40],
-			["200", 20],
+			["125", 100],
+			["150", 80],
+			["175", 60],
+			["200", 40],
+			["225", 20],
 			["250", 0],
 		],
 	);
@@ -213,15 +224,17 @@ test("lineModel: positions on a 1000 by 1000 plot, y from nice ticks, gaps split
 		],
 	);
 	const s = m.series[0];
-	assert.deepEqual(s.segments, ["0,400", "400,200 1000,0"]);
+	assert.deepEqual(s.segments, ["0,800", "400,400 1000,0"]);
 	assert.deepEqual(
 		s.points.map((p) => [p.left, p.top, p.text]),
 		[
-			[0, 40, "150"],
-			[40, 20, "200"],
+			[0, 80, "150"],
+			[40, 40, "200"],
 			[100, 0, "250"],
 		],
 	);
+	assert.deepEqual([m.end.left, m.end.text], [100, "250"]);
+	assert.equal(m.hits[1].tip, "2022: 200");
 });
 
 test("lineModel: text on the x axis is spaced evenly in row order, one line per series", () => {
@@ -249,7 +262,25 @@ test("lineModel: needs two points along x, and labels thin out past eight", () =
 	assert.equal(m.xLabels.at(-1).label, "2019");
 });
 
-test("lineModel: x labels closer than 25% to the last kept one are minor (hidden on phones); ends always kept", () => {
+test("lineModel: an axis from zero when the lowest value sits low; one tooltip per point names every series", () => {
+	const m = lineModel(chartSpec(node({ kind: "line", data: "Year,Plan,Users\n2024,A,10\n2025,A,20\n2025,B,5", x: "year", y: "users", series: "plan" })));
+	assert.equal(m.fromZero, true);
+	assert.equal(m.yTicks[0].value, 0);
+	assert.equal(m.end, undefined, "several lines have a legend instead");
+	assert.deepEqual(
+		m.hits.map((h) => [h.left, h.tip, h.edge, h.dots.length]),
+		[
+			[0, "2024\nA: 10", "start", 1],
+			[100, "2025\nA: 20\nB: 5", "end", 2],
+		],
+	);
+	const below = lineModel(chartSpec(node({ kind: "line", data: "Y,V\n1,-5\n2,-2", x: "y", y: "v" })));
+	assert.equal(below.yTicks[0].value <= -5, true);
+	const across = lineModel(chartSpec(node({ kind: "line", data: "Y,V\n1,-10\n2,10", x: "y", y: "v" })));
+	assert.equal(across.zeroAt, 500, "the wash meets the zero line, not the bottom");
+});
+
+test("lineModel: x labels too close to the last kept one are minor (hidden on phones); ends always kept", () => {
 	const m = lineModel(chartSpec(node({ kind: "line", data: "Year,Size\n2024,1\n2025,2\n2026,3\n2027,4\n2030,5\n2033,6\n2035,7", x: "year", y: "size" })));
 	assert.deepEqual(
 		m.xLabels.map((l) => [l.label, l.minor]),
@@ -257,7 +288,7 @@ test("lineModel: x labels closer than 25% to the last kept one are minor (hidden
 			["2024", false],
 			["2025", true],
 			["2026", true],
-			["2027", false],
+			["2027", true],
 			["2030", false],
 			["2033", true],
 			["2035", false],

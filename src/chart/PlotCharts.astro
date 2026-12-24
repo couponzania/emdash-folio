@@ -1,0 +1,207 @@
+---
+// The chart kinds drawn on axes: columns, line, area, scatter, histogram, waterfall and bars plus
+// a line. Columns are HTML; lines are an SVG plot stretched to its box with HTML over it, so text
+// never scales. Room for labels comes from sizing.ts as custom properties; charts.css does the
+// rest. Tooltips are CSS; tabindex -1 lets a tap open one without adding a stop for the keyboard,
+// whose readers have the data table.
+import type { comboModel, histogramModel, scatterModel, waterfallModel } from "./extra-rules.ts";
+import Grid from "./Grid.astro";
+import type { areaModel, columnModel } from "./more-rules.ts";
+import type { lineModel, Tick } from "./rules.ts";
+import { axisRoom, edge, edgeAt, endRoom, type AxisLabel, type Steps } from "./sizing.ts";
+
+type Ok<F extends (...a: never[]) => unknown> = Extract<ReturnType<F>, { ok: true }>;
+
+interface Props {
+	column: Ok<typeof columnModel> | null;
+	line: Ok<typeof lineModel> | null;
+	area: Ok<typeof areaModel> | null;
+	scatter: Ok<typeof scatterModel> | null;
+	histogram: Ok<typeof histogramModel> | null;
+	waterfall: Ok<typeof waterfallModel> | null;
+	combo: Ok<typeof comboModel> | null;
+	/** The counted column's name, for the histogram's note. */
+	yName: string;
+}
+
+const { column, line, area, scatter, histogram, waterfall, combo, yName } = Astro.props;
+
+const axis = (ticks: Tick[]) => `--folio-axis:${axisRoom(ticks.map((t) => t.label))}rem`;
+const labelRoom = (m: { steps: Steps; lines: Steps }) =>
+	`--folio-lines-wide:${m.lines.wide};--folio-lines-phone:${m.lines.phone};--folio-step-wide:${m.steps.wide};--folio-step-phone:${m.steps.phone}`;
+const minorClass = (l: { minor: boolean; minorWide: boolean }) => [l.minor && "is-minor", l.minorWide && "is-minor-wide"];
+
+/** A line or an area: the same frame, hover stops and end value around different marks. */
+const curve = line ?? area;
+const isSingle = curve !== null && curve.legend.length === 0;
+/** Closes a line's segment along zero, for the wash between them. */
+const wash = (segment: string, zeroAt: number) => {
+	const points = segment.split(" ");
+	return `${points[0].split(",")[0]},${zeroAt} ${segment} ${points[points.length - 1].split(",")[0]},${zeroAt}`;
+};
+const underAxis: AxisLabel[] = curve?.xLabels ?? scatter?.xTicks ?? histogram?.edges ?? [];
+const xNote = scatter?.xUnitNote || (histogram ? `Count of ${yName} in each range` : "");
+---
+
+{
+	column && (
+		<div class:list={["folio-axes", "folio-cols", column.unitNote && "has-unit", column.steps.phone > 2 && "is-sparse"]} style={`${axis(column.yTicks)};${labelRoom(column)}`} aria-hidden="true">
+			<Grid ticks={column.yTicks} unit={column.unitNote} />
+			<div class="folio-axes__plot folio-cols__row">
+				{column.columns.map((c, i) => (
+					<div class:list={["folio-cols__col", c.lit && "is-lit", ...minorClass(c)]} data-edge={edgeAt(i, column.columns.length)} tabindex="-1" data-tip={`${c.label}: ${c.text}`}>
+						<span class="folio-cols__bar" style={`height:${c.percent}%`}>
+							<span class="folio-cols__val">{c.short}</span>
+						</span>
+						<span class="folio-cols__x">{c.label}</span>
+					</div>
+				))}
+				{column.groups.map((g, i) => (
+					<div class:list={["folio-cols__col", ...minorClass(g)]}>
+						<span class="folio-cols__group">
+							{g.bars.map((b) => (
+								<span class="folio-cols__bar" data-slot={b.slot} style={`height:${b.percent}%`} data-edge={edgeAt(i, column.groups.length)} tabindex="-1" data-tip={`${g.label}, ${b.series}: ${b.text}`} />
+							))}
+						</span>
+						<span class="folio-cols__x">{g.label}</span>
+					</div>
+				))}
+			</div>
+		</div>
+	)
+}
+
+{
+	combo && (
+		<div
+			class:list={["folio-axes", "folio-cols", "folio-combo", (combo.unitNote || combo.y2UnitNote) && "has-unit", combo.steps.phone > 2 && "is-sparse"]}
+			style={`${axis(combo.yTicks)};--folio-right:${axisRoom(combo.y2Ticks.map((t) => t.label))}rem;${labelRoom(combo)}`}
+			aria-hidden="true"
+		>
+			<Grid ticks={combo.yTicks} unit={combo.unitNote} ticks2={combo.y2Ticks} unit2={combo.y2UnitNote} />
+			<div class="folio-axes__plot folio-cols__row">
+				{combo.groups.map((g, i) => (
+					<div class:list={["folio-cols__col", ...minorClass(g)]} data-edge={edgeAt(i, combo.groups.length)} tabindex="-1" data-tip={`${g.label}\n${combo.legend[0].name}: ${g.bar.text}\n${combo.legend[1].name}: ${g.point.text}`}>
+						<span class="folio-cols__bar" data-slot="1" style={`height:${g.bar.percent}%`} />
+						<span class="folio-cols__x">{g.label}</span>
+					</div>
+				))}
+				<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+					<polyline class="folio-line__halo" points={combo.line} vector-effect="non-scaling-stroke" />
+					<polyline class="folio-line__path" data-slot="2" points={combo.line} vector-effect="non-scaling-stroke" />
+				</svg>
+				{combo.groups.map((g) => (
+					<span class="folio-line__dot" data-slot="2" style={`left:${g.point.left}%;top:${g.point.top}%`} />
+				))}
+			</div>
+		</div>
+	)
+}
+
+{
+	curve && (
+		<div class:list={["folio-axes", "folio-line", curve.unitNote && "has-unit", curve.end && "has-end"]} style={`${axis(curve.yTicks)}${curve.end ? `;--folio-end:${endRoom(curve.end.text)}rem` : ""}`} aria-hidden="true">
+			<Grid ticks={curve.yTicks} unit={curve.unitNote} />
+			<div class="folio-axes__plot">
+				<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+					{line && isSingle && line.fromZero && line.series[0].segments.map((s) => <polygon class="folio-line__wash" data-slot="1" points={wash(s, line.zeroAt)} />)}
+					{area?.layers.map((l) => <polygon class:list={["folio-line__wash", !isSingle && "is-stacked"]} data-slot={l.slot} points={l.polygon} />)}
+					{line?.series.map((s) => s.segments.map((points) => <polyline class="folio-line__path" data-slot={s.slot} points={points} vector-effect="non-scaling-stroke" />))}
+					{area?.layers.map((l) => <polyline class="folio-line__path" data-slot={l.slot} points={l.line} vector-effect="non-scaling-stroke" />)}
+				</svg>
+				{curve.hits.map((h) => (
+					<span class="folio-line__hit" style={`left:${h.left}%;--folio-y:${h.top}%;--folio-hit:${Math.round(1000 / curve.hits.length) / 10}%`} data-edge={h.edge} tabindex="-1" data-tip={h.tip}>
+						{h.dots.map((d) => (
+							<i data-slot={d.slot} style={`top:${d.top}%`} />
+						))}
+					</span>
+				))}
+				{curve.end && (
+					<Fragment>
+						<span class="folio-line__dot" data-slot="1" style={`left:${curve.end.left}%;top:${curve.end.top}%`} />
+						<span class="folio-line__end" style={`--folio-at:${curve.end.left}%;top:${curve.end.top}%`}>
+							{curve.end.text}
+						</span>
+					</Fragment>
+				)}
+			</div>
+			<div class="folio-axes__xs">
+				{underAxis.map((l) => (
+					<span class:list={minorClass(l)} style={`left:${l.percent}%`}>
+						{l.label}
+					</span>
+				))}
+			</div>
+		</div>
+	)
+}
+
+{
+	scatter && (
+		<div class:list={["folio-axes", "folio-scatter", scatter.unitNote && "has-unit", xNote && "has-note"]} style={axis(scatter.yTicks)} aria-hidden="true">
+			<Grid ticks={scatter.yTicks} unit={scatter.unitNote} />
+			<div class="folio-axes__plot">
+				{scatter.xTicks.map((t) => (
+					<span class="folio-scatter__line" style={`left:${t.percent}%`} />
+				))}
+				{scatter.points.map((p) => (
+					<span class="folio-scatter__dot" data-slot={p.slot} style={`left:${p.left}%;top:${p.top}%`} data-edge={edge(p.left)} tabindex="-1" data-tip={p.text} />
+				))}
+			</div>
+			<div class="folio-axes__xs">
+				{underAxis.map((l) => (
+					<span class:list={minorClass(l)} style={`left:${l.percent}%`}>
+						{l.label}
+					</span>
+				))}
+			</div>
+			{xNote && <p class="folio-axes__note">{xNote}</p>}
+		</div>
+	)
+}
+
+{
+	histogram && (
+		<div class:list={["folio-axes", "folio-hist", "has-note", !histogram.counts.phone && "is-quiet", !histogram.counts.wide && "is-quiet-wide"]} style={axis(histogram.yTicks)} aria-hidden="true">
+			<Grid ticks={histogram.yTicks} />
+			<div class="folio-axes__plot">
+				{histogram.bins.map((b, i) => (
+					<span class="folio-hist__slot" data-edge={edgeAt(i, histogram.bins.length)} tabindex="-1" data-tip={`${histogram.edges[i].label} to ${histogram.edges[i + 1].label}: ${b.text}`}>
+						<span class="folio-hist__bin" style={`height:${b.percent}%`}>
+							{b.count > 0 && <span>{b.text}</span>}
+						</span>
+					</span>
+				))}
+			</div>
+			<div class="folio-axes__xs">
+				{underAxis.map((l) => (
+					<span class:list={minorClass(l)} style={`left:${l.percent}%`}>
+						{l.label}
+					</span>
+				))}
+			</div>
+			<p class="folio-axes__note">{xNote}</p>
+		</div>
+	)
+}
+
+{
+	waterfall && (
+		<div
+			class:list={["folio-axes", "folio-wf", waterfall.unitNote && "has-unit", waterfall.rows && "is-rows", waterfall.zero !== undefined && "has-zero"]}
+			style={`${axis(waterfall.yTicks)};--folio-lines-wide:${waterfall.lines};--folio-zero:${waterfall.zero ?? 0}%`}
+			aria-hidden="true"
+		>
+			<Grid ticks={waterfall.yTicks} unit={waterfall.unitNote} />
+			<div class="folio-axes__plot">
+				{waterfall.steps.map((s) => (
+					<div class:list={["folio-wf__step", `is-${s.kind}`]} style={`--folio-from:${s.bottom}%;--folio-by:${s.height}%`}>
+						<span class="folio-wf__x">{s.label}</span>
+						<span class="folio-wf__bar" />
+						<span class="folio-wf__val">{s.text}</span>
+					</div>
+				))}
+			</div>
+		</div>
+	)
+}

@@ -1,11 +1,10 @@
 // The site's Folio options, set once by createPlugin() when EmDash starts the plugin, read by
 // the block components when they render. Kept on globalThis under a registered symbol so a
 // second copy of this module (two bundles of one package) still sees the same options.
+import type { ResolvedFolioOptions } from "../plugin.js";
 import { normalizeOptions } from "../plugin.js";
 
-export interface ResolvedFolioOptions {
-	paidLinks: string[];
-}
+export type { ResolvedFolioOptions };
 
 const KEY = Symbol.for("emdash-folio.options");
 type Holder = { [KEY]?: ResolvedFolioOptions };
@@ -15,5 +14,5 @@ export function setFolioOptions(options: unknown): void {
 }
 
 export function folioOptions(): ResolvedFolioOptions {
-	return (globalThis as Holder)[KEY] ?? { paidLinks: [] };
+	return (globalThis as Holder)[KEY] ?? normalizeOptions({});
 }

@@ -1,16 +1,20 @@
-// Layout rules for the chart kinds added in 0.7: scatter, histogram, heatmap, funnel, waterfall
+// Layout rules for the analysis charts: scatter, histogram, heatmap, funnel, waterfall
 // and bars plus a line. Same approach as rules.ts and more-rules.ts: fixed formulas, percentages
 // for HTML and 1000 by 1000 units for SVG, all tested.
-import { isWordUnit, seriesNames, zeroTicks } from "./more-rules.ts";
-import type { Tick } from "./more-rules.ts";
-import type { ChartError, ChartSpec, LegendItem } from "./rules.ts";
-import { fail, formatValue, MAX_LINE_SERIES, niceTicks, phoneLabels, round } from "./rules.ts";
+import type { Minor } from "./more-rules.ts";
+import { zeroTicks } from "./more-rules.ts";
+import type { ChartError, ChartSpec, LegendItem, Tick } from "./rules.ts";
+import { fail, formatValue, isWordUnit, MAX_LINE_SERIES, niceTicks, round, seriesNames } from "./rules.ts";
+import type { AxisLabel, Steps } from "./sizing.ts";
+import { axisLabels, columnLines, isMinor, labelSteps } from "./sizing.ts";
 
 export const MAX_HEAT_COLUMNS = 12;
 export const MAX_HEAT_ROWS = 20;
 export const MAX_FUNNEL_STAGES = 8;
 export const MAX_WATERFALL_STEPS = 12;
 export const MAX_COMBO_GROUPS = 12;
+/** Characters of counts that fit in a row above a histogram. */
+const COUNT_CHARS = { phone: 36, wide: 90 };
 
 /** Ticks over [min, max] on round steps, positioned from the top (y) or from the left (x). */
 function axis(min: number, max: number, unit: string, fromLeft: boolean): { ticks: Tick[]; lo: number; hi: number } {
@@ -29,7 +33,7 @@ export interface ScatterModel {
 	/** A word unit for the bottom axis ("MB"), named once under it; "" when ticks carry it. */
 	xUnitNote: string;
 	yTicks: Tick[];
-	xTicks: Array<Tick & { minor: boolean }>;
+	xTicks: AxisLabel[];
 	points: Array<{ left: number; top: number; slot: number; text: string }>;
 }
 
@@ -42,14 +46,13 @@ export function scatterModel(spec: ChartSpec): ScatterModel | ChartError {
 	if (spec.rows.length < 3) return fail("A scatter needs at least three points.");
 	const xa = axis(Math.min(...xs), Math.max(...xs), spec.xUnit, true);
 	const ya = axis(Math.min(...ys), Math.max(...ys), spec.yUnit, false);
-	const xLabels = phoneLabels(xa.ticks.map((t) => ({ label: t.label, percent: t.percent })));
 	return {
 		ok: true,
 		legend: names.map((name, i) => ({ name, slot: i + 1 })),
 		unitNote: isWordUnit(spec.yUnit) ? spec.yUnit : "",
 		xUnitNote: isWordUnit(spec.xUnit) ? spec.xUnit : "",
 		yTicks: ya.ticks,
-		xTicks: xa.ticks.map((t, i) => ({ ...t, minor: xLabels[i].minor })),
+		xTicks: axisLabels(xa.ticks.map((t) => ({ label: t.label, percent: t.percent }))),
 		points: spec.rows.map((r, i) => {
 			const name = spec.series ? String(r[spec.series]) : "";
 			return {
@@ -84,8 +87,10 @@ export interface HistogramModel {
 	ok: true;
 	yTicks: Tick[];
 	/** Bin edges along the bottom, in percent of the width. */
-	edges: Array<{ label: string; percent: number; minor: boolean }>;
+	edges: AxisLabel[];
 	bins: Array<{ from: number; to: number; count: number; percent: number; text: string }>;
+	/** Whether the counts fit above the bins, on a phone and on a wide page; where not, the axis carries them. */
+	counts: { phone: boolean; wide: boolean };
 }
 
 /**
@@ -111,7 +116,8 @@ export function histogramModel(spec: ChartSpec): HistogramModel | ChartError {
 	}
 	const most = Math.max(...bins.map((b) => b.count));
 	const { ticks, hi } = countTicks(most);
-	const edges = phoneLabels(
+	const countChars = count * (String(most).length + 1);
+	const edges = axisLabels(
 		Array.from({ length: count + 1 }, (_, i) => ({ label: formatValue(round(lo + i * step, 10), spec.yUnit), percent: round((i / count) * 100) })),
 	);
 	return {
@@ -119,6 +125,7 @@ export function histogramModel(spec: ChartSpec): HistogramModel | ChartError {
 		yTicks: ticks,
 		edges,
 		bins: bins.map((b) => ({ ...b, percent: round((b.count / hi) * 100), text: String(b.count) })),
+		counts: { phone: countChars <= COUNT_CHARS.phone, wide: countChars <= COUNT_CHARS.wide },
 	};
 }
 
@@ -193,6 +200,12 @@ export interface WaterfallModel {
 	ok: true;
 	unitNote: string;
 	yTicks: Tick[];
+	/** Where zero sits when the running total goes below it, in percent from the bottom. */
+	zero?: number;
+	/** True when the names don't fit under the columns even on a wide page: steps become rows, as on a phone. */
+	rows: boolean;
+	/** Lines the longest name takes under its column. */
+	lines: number;
 	/** bottom and height in percent of the plot; kind picks the colour. */
 	steps: Array<{ label: string; kind: "up" | "down" | "total"; bottom: number; height: number; text: string }>;
 }
@@ -217,15 +230,30 @@ export function waterfallModel(spec: ChartSpec): WaterfallModel | ChartError {
 		return { label: String(r[spec.x]), kind: changes[i] >= 0 ? "up" : "down", bottom: up(Math.min(a, b)), height: round(up(Math.max(a, b)) - up(Math.min(a, b))), text: i === 0 ? formatValue(changes[0], spec.yUnit) : signed(changes[i]) };
 	});
 	steps.push({ label: spec.totalLabel, kind: "total", bottom: up(Math.min(0, total)), height: round(up(Math.max(0, total)) - up(Math.min(0, total))), text: formatValue(total, spec.yUnit) });
-	return { ok: true, unitNote: isWordUnit(spec.yUnit) ? spec.yUnit : "", yTicks: ticks, steps };
+	const names = steps.map((s) => s.label);
+	const room = labelSteps(names, steps.map((s) => s.text));
+	return {
+		ok: true,
+		unitNote: isWordUnit(spec.yUnit) ? spec.yUnit : "",
+		yTicks: ticks,
+		...(lo < 0 ? { zero: up(0) } : {}),
+		rows: room.wide > 1,
+		lines: columnLines(names, room).wide,
+		steps,
+	};
 }
 
 export interface ComboModel {
 	ok: true;
 	legend: LegendItem[];
+	/** Word units, named once above each axis; "" when the ticks carry them. */
+	unitNote: string;
+	y2UnitNote: string;
 	yTicks: Tick[];
 	y2Ticks: Tick[];
-	groups: Array<{ label: string; bar: { percent: number; text: string }; point: { left: number; top: number; text: string } }>;
+	steps: Steps;
+	lines: Steps;
+	groups: Array<{ label: string; bar: { percent: number; text: string }; point: { left: number; top: number; text: string } } & Minor>;
 	/** The line through the group centres, in plot units. */
 	line: string;
 }
@@ -246,16 +274,24 @@ export function comboModel(spec: ChartSpec): ComboModel | ChartError {
 	const n = spec.rows.length;
 	const centre = (i: number) => (i + 0.5) / n;
 	const top = (v: number) => (right.hi - v) / (right.hi - right.lo);
+	const labels = spec.rows.map((r) => String(r[spec.x]));
+	const steps = labelSteps(labels, []);
 	return {
 		ok: true,
 		legend: [
 			{ name: spec.y, slot: 1 },
-			{ name: spec.y2, slot: 2 },
+			{ name: `${spec.y2} (right axis)`, slot: 2 },
 		],
+		unitNote: isWordUnit(spec.yUnit) ? spec.yUnit : "",
+		y2UnitNote: isWordUnit(spec.y2Unit) ? spec.y2Unit : "",
+		steps,
+		lines: columnLines(labels, steps),
 		yTicks: left.ticks,
 		y2Ticks: right.ticks,
-		groups: spec.rows.map((r, i) => ({
-			label: String(r[spec.x]),
+		groups: labels.map((label, i) => ({
+			label,
+			minor: isMinor(i, n, steps.phone),
+			minorWide: isMinor(i, n, steps.wide),
 			bar: { percent: round((bars[i] / left.hi) * 100), text: formatValue(bars[i], spec.yUnit) },
 			point: { left: round(centre(i) * 100), top: round(top(lineVals[i]) * 100), text: formatValue(lineVals[i], spec.y2Unit) },
 		})),
