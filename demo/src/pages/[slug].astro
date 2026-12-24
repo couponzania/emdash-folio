@@ -1,0 +1,34 @@
+---
+// A page and its structured data, both made from the same blocks.
+import { decodeSlug, getEmDashEntry } from "emdash";
+import { PortableText } from "emdash/ui";
+import { FAQ_TYPE, faqPage } from "emdash-folio/faq";
+import { SNAPSHOT_TYPE, snapshotReview } from "emdash-folio/review-snapshot";
+import { STEPS_TYPE, stepsHowTo } from "emdash-folio/steps";
+import Page from "../Page.astro";
+
+const slug = decodeSlug(Astro.params.slug);
+const { entry, error } = slug ? await getEmDashEntry("pages", slug) : { entry: null, error: undefined };
+if (error) throw error;
+if (!entry) return new Response("Not found", { status: 404 });
+
+const blocks = (entry.data.content ?? []) as Array<Record<string, unknown>>;
+const steps = blocks.find((b) => b._type === STEPS_TYPE);
+const snapshot = blocks.find((b) => b._type === SNAPSHOT_TYPE);
+const review = snapshot ? snapshotReview(snapshot) : null;
+const graph = [
+	steps ? stepsHowTo(steps) : null,
+	faqPage(blocks.filter((b) => b._type === FAQ_TYPE)),
+	// A real site adds the review's url and dates too.
+	review && { "@type": "Review", ...review, author: { "@type": "Organization", name: "Folio demo" } },
+].filter(Boolean);
+const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c");
+---
+
+<Page title={entry.data.title} content={{ collection: "pages", id: entry.data.id, slug }}>
+	<article>
+		<h1>{entry.data.title}</h1>
+		<PortableText value={entry.data.content} />
+	</article>
+	{graph.length > 0 && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+</Page>

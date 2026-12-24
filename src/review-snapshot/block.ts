@@ -11,10 +11,11 @@ export const snapshotBlock: PortableTextBlockConfig = {
 	description: "A review's verdict card: score, key stats, score rows and who should skip it. Also makes the Review markup",
 	category: "Folio",
 	fields: [
-		{ type: "text_input", action_id: "itemName", label: "What is reviewed", placeholder: "ScalaHosting" },
+		{ type: "text_input", action_id: "itemName", label: "What is reviewed", placeholder: "Example Host" },
 		{
 			type: "select",
 			action_id: "itemType",
+			initial_value: "Organization",
 			label: "It is a",
 			options: [
 				{ label: "Store, brand or company", value: "Organization" },
@@ -27,7 +28,7 @@ export const snapshotBlock: PortableTextBlockConfig = {
 			action_id: "verdict",
 			label: "Verdict",
 			multiline: true,
-			placeholder: "One sentence that names it: ScalaHosting is the best VPS host for…",
+			placeholder: "One sentence that names it: Example Host is the quickest plan for…",
 		},
 		{ type: "text_input", action_id: "score", label: "Overall score out of 10 (blank: average of the rows)", placeholder: "8.7" },
 		{

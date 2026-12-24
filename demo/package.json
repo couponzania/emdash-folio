@@ -1,0 +1,25 @@
+{
+  "name": "emdash-folio-demo",
+  "private": true,
+  "type": "module",
+  "description": "A small EmDash site that shows every Folio block. Not part of the published package.",
+  "emdash": {
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "setup": "node seed/make.mjs && emdash seed seed/seed.json --on-conflict=update",
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "folio": "node -e \"fs.rmSync('node_modules/emdash-folio',{recursive:true,force:true})\" && npm install"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.2",
+    "@astrojs/react": "^7.1.11",
+    "astro": "^7.5.3",
+    "emdash": "^1.8.0",
+    "emdash-folio": "file:..",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -30,6 +30,12 @@ A new design for every chart and every block, five new blocks, and layouts that 
 - New variables: `--folio-track`, `--folio-past`, `--folio-dim`, `--folio-dim-hover`, `--folio-heat` and `--folio-series-1-ink` to `-6-ink`.
 - Chart styles are no longer part of `emdash-folio/styles.css`; the chart block loads its own.
 
+### Demo and setup
+
+- `demo/`: a small EmDash site with every block and chart type filled in, to try Folio or check a change. It is not part of the installed package.
+- The README's install steps cover registering, restarting, and what to check when a block doesn't show.
+- Dropdowns in the editor forms start on their default choice instead of empty.
+
 ### Blocks
 
 - **Five new blocks**: **Checklist** (`folioChecklist`), **Cards** (`folioCards`), **Quote** (`folioQuote`), **Call to action** (`folioCta`) and **FAQ** (`folioFaq`).

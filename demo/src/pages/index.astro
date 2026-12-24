@@ -1,0 +1,15 @@
+---
+import { getEmDashCollection } from "emdash";
+import Page from "../Page.astro";
+
+const { entries } = await getEmDashCollection("pages");
+---
+
+<Page title="Folio demo" description="Every Folio block in a small EmDash site.">
+	<h1>Folio demo</h1>
+	<p>Every Folio block and chart, with sample content. Open a page in the admin to see how its blocks are filled in.</p>
+	<ul>
+		{entries.map((entry) => <li><a href={`/${entry.id}`}>{entry.data.title}</a></li>)}
+	</ul>
+	{entries.length === 0 && <p>No pages yet: run <code>npm run setup</code>.</p>}
+</Page>

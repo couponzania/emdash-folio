@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { calloutBlock } from "../src/callout/block.ts";
+import { chartBlock } from "../src/chart/block.ts";
+import { checklistBlock } from "../src/checklist/block.ts";
+import { snapshotBlock } from "../src/review-snapshot/block.ts";
 import { FOLIO_PLUGIN_ID, FOLIO_VERSION, folioPlugin, normalizeOptions } from "../src/plugin.js";
 import { citationText, DEFAULT_CITATION } from "../src/chart/citation.ts";
 import { sourceHref } from "../src/shared/links.ts";
@@ -76,4 +80,21 @@ test("styles: only --folio-* variables, no host site's token names", () => {
 		const foreign = [...css.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1]).filter((v) => !v.startsWith("--folio-"));
 		assert.deepEqual(foreign, [], `${f} reads ${foreign.join(", ")}`);
 	}
+});
+
+test("editor forms: every dropdown starts on the choice a blank one is drawn as", () => {
+	const starts = [calloutBlock, chartBlock, checklistBlock, snapshotBlock].flatMap((block) =>
+		block.fields.filter((f) => f.type === "select").map((f) => {
+			assert.ok(f.options.some((o) => o.value === f.initial_value), `${block.label}: ${f.action_id}`);
+			return [block.label, f.action_id, f.initial_value];
+		}),
+	);
+	assert.deepEqual(starts, [
+		["Callout", "kind", "tip"],
+		["Chart", "kind", "bar"],
+		["Chart", "stackMode", "total"],
+		["Chart", "highlight", "last"],
+		["Checklist", "kind", "do"],
+		["Review snapshot", "itemType", "Organization"],
+	]);
 });

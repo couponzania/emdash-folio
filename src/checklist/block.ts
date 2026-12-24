@@ -14,6 +14,7 @@ export const checklistBlock: PortableTextBlockConfig = {
 		{
 			type: "select",
 			action_id: "kind",
+			initial_value: "do",
 			label: "Kind",
 			options: [
 				{ label: "To do: green ticks", value: "do" },

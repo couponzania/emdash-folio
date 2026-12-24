@@ -79,15 +79,15 @@ Axes use round steps, text never shrinks on phones, and the room for labels and 
 
 ## Install
 
-Requires `astro` 7.3 or later and `emdash` 1.4 or later (peer dependencies). Folio ships its TypeScript and Astro source; your site's Astro build compiles it, so there is no build step.
+You need an EmDash site on `astro` 7.3 or later and `emdash` 1.4 or later. No site yet? `npm create emdash@latest` makes one. Folio ships its TypeScript and Astro source, which your site's Astro build compiles, so it has no build step of its own.
 
-Install a release tag from GitHub:
+**1. Add the package.** In your site's folder, install a release tag from GitHub:
 
 ```sh
 npm install github:couponzania/emdash-folio#v0.8.0
 ```
 
-Register it in `astro.config.mjs`:
+**2. Register it** in `astro.config.mjs`. Keep the database, storage and other options you already pass to `emdash()`, and add the `plugins` line:
 
 ```js
 import { defineConfig } from "astro/config";
@@ -97,13 +97,37 @@ import { folioPlugin } from "emdash-folio/plugin";
 export default defineConfig({
   integrations: [
     emdash({
+      // your database, storage and other options
       plugins: [folioPlugin()],
     }),
   ],
 });
 ```
 
-That's all: the blocks appear in the editor's slash menu, and every `<PortableText>` renders them.
+**3. Restart the dev server**, open an entry in the admin, and type `/` in a rich text field. The blocks are listed under "Folio"; pick one and fill in its fields.
+
+**4. Check the page.** Folio's blocks are drawn by EmDash's own `<PortableText>`, with their styles, so a page that already shows its rich text field needs no change:
+
+```astro
+---
+import { PortableText } from "emdash/ui";
+---
+<PortableText value={entry.data.content} />
+```
+
+If a block is in the editor but not on the page, check that the page uses `PortableText` from `emdash/ui` and not another renderer, and that the entry is published.
+
+### Try it first
+
+The [demo](demo/README.md) is a small EmDash site with every block and chart type already filled in. It runs on your computer and needs no account:
+
+```sh
+git clone https://github.com/couponzania/emdash-folio.git
+cd emdash-folio/demo
+npm install
+npm run setup
+npm run dev
+```
 
 ### Options
 
@@ -177,6 +201,8 @@ npm install
 npm test            # unit tests (Node's test runner)
 npm run typecheck   # astro check
 ```
+
+To see a change in a running site, use the [demo](demo/README.md).
 
 - **No ties to any site.** Nothing in Folio imports from a host site; site differences are options or CSS variables. Folio uses only EmDash's public API.
 - **Server rendered, no client script** unless a block truly needs one.

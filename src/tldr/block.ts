@@ -17,7 +17,7 @@ export const tldrBlock: PortableTextBlockConfig = {
 			action_id: "points",
 			label: `Points, one per line (3 to 5); ${MARKS}`,
 			multiline: true,
-			placeholder: "Lenovo runs its biggest discounts in late November.\nStudent pricing stacks with most sale prices.",
+			placeholder: "The store runs its biggest discounts in late November.\nStudent pricing stacks with most sale prices.",
 		},
 	],
 };

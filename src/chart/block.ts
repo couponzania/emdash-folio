@@ -13,6 +13,7 @@ export const chartBlock: PortableTextBlockConfig = {
 		{
 			type: "select",
 			action_id: "kind",
+			initial_value: "bar",
 			label: "Chart",
 			options: [
 				{ label: "Bars: compare or rank amounts", value: "bar" },
@@ -31,14 +32,14 @@ export const chartBlock: PortableTextBlockConfig = {
 				{ label: "Bars plus a line: two measures with different units", value: "combo" },
 			],
 		},
-		{ type: "text_input", action_id: "title", label: "Title", placeholder: "Amazon Prime members worldwide, 2020 to 2025" },
+		{ type: "text_input", action_id: "title", label: "Title", placeholder: "Members by year, 2020 to 2025" },
 		{ type: "text_input", action_id: "figure", label: "Key figure (optional, shown large)", placeholder: "250 million" },
 		{
 			type: "text_input",
 			action_id: "description",
 			label: "The finding (required)",
 			multiline: true,
-			placeholder: "One sentence, shown beside the key figure: Prime members grew from 150 million in 2020 to 250 million in 2025.",
+			placeholder: "One sentence, shown beside the key figure: Members grew from 150 million in 2020 to 250 million in 2025.",
 		},
 		{
 			type: "text_input",
@@ -53,6 +54,7 @@ export const chartBlock: PortableTextBlockConfig = {
 		{
 			type: "select",
 			action_id: "stackMode",
+			initial_value: "total",
 			label: "Stacked bars show (stacked bars only)",
 			options: [
 				{ label: "Totals: longer bars for bigger totals", value: "total" },
@@ -62,6 +64,7 @@ export const chartBlock: PortableTextBlockConfig = {
 		{
 			type: "select",
 			action_id: "highlight",
+			initial_value: "last",
 			label: "Column to highlight (columns only)",
 			options: [
 				{ label: "The last one: the latest period (default)", value: "last" },
@@ -76,7 +79,7 @@ export const chartBlock: PortableTextBlockConfig = {
 		{ type: "text_input", action_id: "bins", label: "Number of ranges (histogram only, optional, 2 to 30)", placeholder: "8" },
 		{ type: "text_input", action_id: "totalLabel", label: "Label of the final bar (waterfall only, optional)", placeholder: "Total" },
 		{ type: "text_input", action_id: "caption", label: "Note under the chart (optional)", multiline: true, placeholder: "Figures for each calendar year; 2025 is an estimate." },
-		{ type: "text_input", action_id: "sourceName", label: "Source", placeholder: "Amazon annual report 2025" },
+		{ type: "text_input", action_id: "sourceName", label: "Source", placeholder: "Annual report 2025" },
 		{ type: "text_input", action_id: "sourceLink", label: "Source link (optional)", placeholder: "https://…" },
 	],
 };

@@ -14,6 +14,7 @@ export const calloutBlock: PortableTextBlockConfig = {
 		{
 			type: "select",
 			action_id: "kind",
+			initial_value: "tip",
 			label: "Kind",
 			options: [
 				{ label: "Tip: non obvious advice", value: "tip" },
