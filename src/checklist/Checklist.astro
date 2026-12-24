@@ -1,0 +1,23 @@
+---
+// The checklist block on the page: ticks for things to do, crosses for mistakes. No items, nothing.
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import Marks from "../shared/Marks.astro";
+import { checklistData } from "./rules.ts";
+
+interface Props {
+	node: Record<string, unknown> & { _type: string; _key: string };
+}
+
+const d = checklistData(Astro.props.node);
+const isAvoid = d.kind === "avoid";
+---
+
+{
+	d.items.length > 0 && (
+		<section class="folio folio-panel folio-checklist" aria-label={d.title || (isAvoid ? "Mistakes to avoid" : "Checklist")}>
+			{d.title && <p class="folio-title">{d.title}</p>}
+			<Marks items={d.items} mark={isAvoid ? "no" : "yes"} />
+		</section>
+	)
+}

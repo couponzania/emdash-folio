@@ -1,0 +1,50 @@
+---
+// The sale calendar on the page: a table, or one card per sale where it is narrow. No sales, nothing.
+import "../styles/folio.css";
+import "../styles/tables.css";
+import type { saleCalendarRows } from "./rules.ts";
+
+interface Props {
+	rows: ReturnType<typeof saleCalendarRows>;
+}
+
+const { rows } = Astro.props;
+---
+
+{
+	rows.length > 0 && (
+		<figure class="folio folio-table folio-table--cards folio-salecal">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Sale</th>
+						<th scope="col">Usually runs</th>
+						<th scope="col">Next dates</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((row) => (
+						<tr>
+							<th scope="row">
+								{row.href ? <a href={row.href}>{row.name}</a> : row.name}
+								{row.bestFor && <span class="folio-salecal__best">{row.bestFor}</span>}
+							</th>
+							<td data-label="Usually runs">
+								<span>{row.usual}</span>
+							</td>
+							<td data-label="Next dates">
+								<span>{row.next}</span>
+							</td>
+							<td data-label="Status">
+								<span>
+									<span class:list={["folio-status", `folio-status--${row.status}`]}>{row.statusLabel}</span>
+								</span>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</figure>
+	)
+}

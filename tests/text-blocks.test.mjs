@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { calloutData } from "../src/callout/rules.ts";
-import { metricsData } from "../src/metrics/rules.ts";
+import { longestWord, metricsData } from "../src/metrics/rules.ts";
 import { lines } from "../src/shared/fields.ts";
 import { parseGrid } from "../src/shared/grid.ts";
 import { timelineData } from "../src/timeline/rules.ts";
@@ -24,9 +24,9 @@ test("parseGrid: cells in order, with tabs, semicolons, quotes and blank lines",
 	assert.deepEqual(parseGrid("  \n"), []);
 });
 
-test("tldrData: default title, points capped at six", () => {
+test("tldrData: default title, points capped at ten", () => {
 	assert.deepEqual(tldrData({ points: "a\nb" }), { title: "The short version", points: ["a", "b"] });
-	assert.equal(tldrData({ title: "In short", points: "1\n2\n3\n4\n5\n6\n7" }).points.length, 6);
+	assert.equal(tldrData({ title: "In short", points: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11" }).points.length, 10);
 	assert.equal(tldrData({ title: " Key points " }).title, "Key points");
 });
 
@@ -59,20 +59,30 @@ test("metricsData: cards need a number and a label; at most four; source only wi
 	assert.deepEqual(metricsData({ sourceName: "S", sourceLink: "https://x.com/a" }).source, { name: "S", href: "https://x.com/a" });
 });
 
-test("timelineData: kept in the order typed; an event needs a date and a title", () => {
+test("longestWord: counts unbroken words, wide letters and square scripts as wider", () => {
+	assert.equal(longestWord(["12.78 billion", "3"]), 7);
+	assert.equal(longestWord(["88%"]), 3.5);
+	assert.equal(longestWord(["三億"]), 3.4);
+	assert.equal(longestWord([]), 1);
+});
+
+test("timelineData: kept in the order typed; an event needs a date and words", () => {
 	const d = timelineData({
 		events: [
 			{ date: "Nov 2025", title: "Later first", text: "" },
 			{ date: "Jul 2025", title: "Earlier" },
 			{ date: "", title: "No date" },
 			{ date: "2024", title: "" },
+			{ date: "2023", text: "Words alone" },
 		],
 	});
 	assert.deepEqual(
 		d.events.map((e) => e.title),
-		["Later first", "Earlier"],
+		["Later first", "Earlier", ""],
 	);
 	assert.equal(d.title, "");
+	assert.equal(d.caption, "");
+	assert.deepEqual(timelineData({ sourceName: "Archive", sourceLink: "/archive" }).source, { name: "Archive", href: "/archive" });
 });
 
 test("verdictData: label defaults; the rest as typed", () => {

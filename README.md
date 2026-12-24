@@ -1,6 +1,6 @@
 # Folio
 
-**Article blocks and charts for any EmDash site.** Folio adds 13 ready-made blocks to the EmDash editor: charts, tables, steps, metric cards, timelines, pros and cons, verdicts, callouts and more. Authors fill in fields in the admin; Folio turns them into fast, accessible, search-friendly HTML on the server. No chart library, no client JavaScript, no pasted HTML.
+**Article blocks and charts for any EmDash site.** Folio adds 18 ready-made blocks to the EmDash editor: charts, tables, steps, checklists, metric cards, timelines, pros and cons, verdicts, quotes, FAQs and more. Authors fill in fields in the admin; Folio turns them into fast, accessible, search-friendly HTML on the server. No chart library, no client JavaScript, no pasted HTML.
 
 Folio is a general EmDash plugin, made for every EmDash site, whatever it publishes: a blog, a docs site, a news site, a review site or a shop's journal. Nothing in it is tied to one site; anything a site may want differently is an option or a CSS variable.
 
@@ -20,13 +20,13 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 
 ## What you get
 
-- **13 blocks** in the editor's slash menu, under "Folio".
+- **18 blocks** in the editor's slash menu, under "Folio".
 - **14 chart types** in one chart block, drawn by Folio's own code from pasted data (CSV, tabs straight from a spreadsheet, or semicolons).
 - **Server rendered HTML and SVG.** Every number is in the page source, so readers, search engines and AI crawlers see the content without running scripts. Nothing to hydrate, nothing to load late.
 - **The finding first.** Each chart opens with its key figure and one sentence saying what it shows, and ends with its source, its data and a ready citation.
 - **Accessible by default.** Each chart's finding is also its name for screen readers, and "Show the data" opens a table with every value. Tables keep real table markup.
-- **Phone friendly.** Wide layouts turn into stacked cards on small screens; tables become one card per row. Pages never scroll sideways.
-- **Structured data from the same fields.** The steps block can produce HowTo markup and the review snapshot produces Review markup, so the schema always matches what is on the page.
+- **Phone friendly.** Wide layouts stack where the column is narrow; a short table stays a table and a longer one becomes a card per row. Pages never scroll sideways.
+- **Structured data from the same fields.** The steps block can produce HowTo markup, the FAQ block FAQPage markup and the review snapshot Review markup, so the schema always matches what is on the page.
 - **Checks instead of surprises.** When pasted data doesn't fit a chart (a missing column, text where a number should be, too many slices), the block shows a short note saying why instead of drawing something misleading.
 - **Themeable.** Every colour, radius and shadow is a `--folio-*` CSS variable; one rule restyles all blocks.
 - **Tested.** Every layout rule is a pure function with unit tests; CI runs the tests and a type check on every change.
@@ -37,10 +37,13 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 |---|---|---|
 | TL;DR | `folioTldr` | The short version of an article, 3 to 5 points near the top |
 | Steps | `folioSteps` | A numbered process; can also produce the page's HowTo markup |
+| Checklist | `folioChecklist` | Things to do or check, or mistakes to avoid |
 | Callout | `folioCallout` | A tip, a warning or a standout finding, set apart from the text |
 | Metric cards | `folioMetrics` | 2 to 4 headline numbers with their source |
 | Chart | `folioChart` | Any of the 14 chart types below |
 | Table | `folioTable` | A comparison table from pasted rows, with an optional highlighted column |
+| Cards | `folioCards` | 2 to 6 things of one kind side by side |
+| Quote | `folioQuote` | Someone's own words, with who said them |
 | Timeline | `folioTimeline` | Dated events in order |
 | Pros and cons | `folioProsCons` | What's good and what's not, side by side |
 | Verdict | `folioVerdict` | A stated pick, why, and the catch |
@@ -48,6 +51,10 @@ Folio replaces all three with **editor blocks with fields**. The author picks a 
 | Who it's for | `folioAudience` | Who something suits and, always, who it doesn't |
 | Review snapshot | `folioSnapshot` | A review's verdict card: score, key stats, score rows; produces Review markup |
 | Sale calendar | `folioSaleCalendar` | Recurring sales or events whose next dates and status update by themselves every year |
+| FAQ | `folioFaq` | Questions that open to their answers; can also produce the page's FAQPage markup |
+| Call to action | `folioCta` | The reader's next step, with 1 to 3 buttons |
+
+The longer text fields of these blocks (points, steps, table cells, answers and so on) take `**bold**` and `[links](/page)`. A link needs a path, a `#place` on the page or an `http(s)` address; anything else stays as typed.
 
 ## The chart types
 
@@ -102,8 +109,8 @@ That's all: the blocks appear in the editor's slash menu, and every `<PortableTe
 
 ```js
 folioPlugin({
-  // Link prefixes that count as paid or affiliate links. A review snapshot button whose link
-  // starts with one gets rel="sponsored nofollow noopener noreferrer". Default: none.
+  // Link prefixes that count as paid or affiliate links. A button or a link in
+  // a block's text that starts with one gets rel="sponsored nofollow noopener noreferrer". Default: none.
   paidLinks: ["/go/", "https://"],
 
   // Your site's name, shown under each chart and in its citation. Default: none.
@@ -116,7 +123,7 @@ folioPlugin({
   // Number the charts on a page (Figure 1, Figure 2). Default: true.
   figureNumbers: true,
 
-  // Source links under charts and metric cards: "any", only your "own" pages, or "none".
+  // Source links under charts, metric cards and timelines: "any", only your "own" pages, or "none".
   // A source without a link is still named. Default: "any".
   sourceLinks: "any",
 });
@@ -146,12 +153,15 @@ Folio gives you the schema pieces; your site adds them to its own JSON-LD with t
 ```ts
 import { SNAPSHOT_TYPE, snapshotReview } from "emdash-folio/review-snapshot";
 import { STEPS_TYPE, stepsHowTo } from "emdash-folio/steps";
+import { FAQ_TYPE, faqPage } from "emdash-folio/faq";
 
 const review = body.find((b) => b._type === SNAPSHOT_TYPE);
 const reviewLd = review ? snapshotReview(review) : null; // itemReviewed, reviewRating, reviewBody
 
 const steps = body.find((b) => b._type === STEPS_TYPE);
 const howToLd = steps ? stepsHowTo(steps) : null; // name, totalTime, step[]
+
+const faqLd = faqPage(body.filter((b) => b._type === FAQ_TYPE)); // mainEntity[], or null
 ```
 
 Whether a search engine shows anything special for this markup is its own decision; Folio makes sure the markup is correct and matches the page.
@@ -197,7 +207,7 @@ A brand's sales in calendar order. Each row stores a recurring window; the next 
 
 Status: **Live now** inside a fixed window, **Expected** before it (or for an "around" day), **Not announced** with no regular window. 29 Feb becomes 28 Feb outside leap years. Pages are cached for up to a day, so a status can lag by that much.
 
-Wide screens get a table; phones get one card per sale, with no sideways scroll.
+A wide column gets a table; a narrow one gets a card per sale, with no sideways scroll.
 
 ### Review snapshot (`folioSnapshot`)
 
@@ -246,7 +256,7 @@ A chart that can't be drawn shows a short note saying why, and logs it. Layout c
 
 ### TL;DR (`folioTldr`)
 
-The short version near the top of an article. **Title** (default "The short version") and **Points**, one per line (3 to 5; at most 6 are shown). A leading `-`, `*`, `•` or `1.` typed out of habit is removed.
+The short version near the top of an article. **Title** (default "The short version") and **Points**, one per line (3 to 5; at most 10 are shown). A leading `-`, `*`, `•` or `1.` typed out of habit is removed.
 
 ### Steps (`folioSteps`)
 
@@ -265,19 +275,19 @@ No title or fewer than 2 steps, no HowTo. Whether Google shows anything for HowT
 
 ### Metric cards (`folioMetrics`)
 
-2 to 4 headline numbers. Each **card** has a number, what it is, and optional context; a card missing the number or the label is skipped. **Source** and **Source link** go under the cards. Two cards across on phones.
+2 to 4 headline numbers in one strip. Each **card** has a number, what it is, and optional context; a card missing the number or the label is skipped. **Source** and **Source link** go under the strip. The numbers share one size, small enough that the longest never breaks mid word. Two across where the column is narrow.
 
 ### Timeline (`folioTimeline`)
 
-Dated events, shown in the order typed (dates are shown as written, never sorted or guessed). Each **event** has a date, what happened, and optional detail. Dates sit beside the line on wide screens and above each event on phones.
+Dated events, shown in the order typed (dates are shown as written, never sorted or guessed). Each **event** has a date and what happened, more detail, or both. **Note**, **Source** and **Source link** go under the events.
 
 ### Table (`folioTable`)
 
-**Rows** pasted like chart data (CSV, tabs from a spreadsheet, or semicolons). The first row names the columns and the first column names the rows. 2 to 5 columns (keep to 4 unless every cell is very short) and up to 50 rows. **Column to highlight** marks one column as the pick. **Caption** goes under the table. On phones every row becomes a card whose cells carry their column name, so nothing scrolls sideways. A table that can't be shown says why.
+**Rows** pasted like chart data (CSV, tabs from a spreadsheet, or semicolons). The first row names the columns and the first column names the rows. 2 to 5 columns (keep to 4 unless every cell is very short) and up to 50 rows. **Column to highlight** marks one column as the pick. **Caption** goes under the table. Where the column is narrow, a table of up to 3 columns with short cells stays a table; in any other each row becomes a card with the column names beside or above the values, so nothing scrolls sideways. A table that can't be shown says why.
 
 ### Pros and cons (`folioProsCons`)
 
-**Pros** and **Cons**, one per line, with optional headings (default "What's good" and "What's not"). Shown only when both lists have items.
+**Pros** and **Cons**, one per line (up to 20 each), with an optional title and headings (default "What's good" and "What's not"). Shown only when both lists have items.
 
 ### Verdict (`folioVerdict`)
 
@@ -285,8 +295,28 @@ A stated position for comparisons and best lists (reviews use the review snapsho
 
 ### Choose A or B (`folioChoose`)
 
-Two cards: each option's name ("Choose {name} if") and its reasons, one per line. Both sides need reasons.
+Two lists side by side: each option's name ("Choose {name} if") and its reasons, one per line. Both sides need reasons.
 
 ### Who it's for (`folioAudience`)
 
 **Good for** and **Not for** lists, one per line, with optional headings. The "not for" list is required: a block without it isn't shown.
+
+### Checklist (`folioChecklist`)
+
+**Kind**: To do (green ticks) or To avoid (red crosses). **Title** (optional) and **Items**, one per line, up to 20.
+
+### Cards (`folioCards`)
+
+2 to 6 things of one kind, two across and one where the column is narrow. Each **card** needs a name and its text; fewer than 2 complete cards, nothing is shown. **Title** is optional.
+
+### Quote (`folioQuote`)
+
+**The words** exactly as said (type the quote marks yourself; marks such as `**` are not read here), **Who said it** (required) and an optional **Role, place and date**.
+
+### Call to action (`folioCta`)
+
+**Title** and 1 to 3 **buttons** (words and a link: `#anchor`, `/path` or `https://…`), with an optional line above, text and line below. The first button is filled, the others outlined. Without a title or a working button it isn't shown. Links under a `paidLinks` prefix get `rel="sponsored nofollow noopener noreferrer"`.
+
+### FAQ (`folioFaq`)
+
+**Questions**, each with its answer; a blank line in an answer starts a new paragraph, and a row missing either half is left out. **Title** is optional. The answers are in the page source while closed. `faqPage(blocks)` from `emdash-folio/faq` builds one FAQPage from all of a page's FAQ blocks, or null without a question. Whether a search engine shows anything for it is its own decision.

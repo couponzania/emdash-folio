@@ -1,0 +1,191 @@
+/* Folio tables: the table block and the sale calendar. Where the panel is narrow, a short table
+   (--fit) stays a compact table; in the others each row becomes a card: values beside their
+   column's name (--cards), under it when there are sentences (--long), or without it when there
+   is only one (--pair). */
+.folio.folio-table {
+	overflow-wrap: break-word;
+	margin: 2rem 0;
+	padding: 1.125rem 1.625rem;
+	border: 1px solid var(--folio-border);
+	border-radius: var(--folio-radius-lg);
+	background: var(--folio-surface);
+	container: folio-block / inline-size;
+}
+.folio.folio-table table {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	background: none;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+.folio.folio-table :is(th, td) {
+	padding: 0.6875rem 0.75rem;
+	border: 0;
+	border-bottom: 1px solid var(--folio-border);
+	background: none;
+	color: var(--folio-text);
+	text-align: left;
+	vertical-align: top;
+}
+.folio.folio-table thead th {
+	padding-top: 0.25rem;
+	border-bottom-color: var(--folio-border-strong);
+	color: var(--folio-text-muted);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+.folio.folio-table tbody th {
+	font-weight: 600;
+}
+.folio.folio-table tbody tr:last-child > * {
+	border-bottom: 0;
+}
+.folio.folio-table tr > :first-child {
+	padding-left: 0;
+}
+.folio.folio-table tr > :last-child:not(.is-pick) {
+	padding-right: 0;
+}
+.folio.folio-table .is-pick {
+	background: color-mix(in srgb, var(--folio-accent) 5%, var(--folio-surface));
+}
+.folio.folio-table thead .is-pick {
+	color: var(--folio-link);
+	box-shadow: inset 0 2px 0 var(--folio-accent);
+}
+.folio.folio-table caption {
+	padding: 0.75rem 0 0;
+	color: var(--folio-text-muted);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	text-align: left;
+	caption-side: bottom;
+}
+.folio.folio-table a {
+	color: var(--folio-link);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.folio.folio-table a:hover {
+	text-decoration: none;
+}
+.folio.folio-table a:focus-visible {
+	outline: 2px solid var(--folio-accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+/* Sale calendar */
+.folio .folio-salecal__best {
+	display: block;
+	margin-top: 0.125rem;
+	color: var(--folio-text-muted);
+	font-size: 0.8125rem;
+	font-weight: 400;
+}
+.folio .folio-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.125rem 0.5625rem;
+	border-radius: var(--folio-radius-pill);
+	background: var(--folio-fill);
+	color: var(--folio-text-2);
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.folio .folio-status--live {
+	background: var(--folio-live-fill);
+	color: var(--folio-live);
+}
+.folio .folio-status--live::before {
+	content: "";
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 50%;
+	background: currentColor;
+}
+.folio .folio-status--expected {
+	background: var(--folio-expected-fill);
+	color: var(--folio-expected-text);
+}
+
+@container folio-block (max-width: 560px) {
+	.folio.folio-table--fit table {
+		font-size: 0.8125rem;
+		line-height: 1.4;
+	}
+	.folio.folio-table--fit :is(th, td) {
+		padding: 0.625rem 0.375rem;
+	}
+	.folio.folio-table--fit thead th {
+		font-size: 0.75rem;
+	}
+
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) :is(tbody, tr, th, td) {
+		display: block;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) thead {
+		display: none;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) table {
+		display: flex;
+		flex-direction: column;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) caption {
+		display: block;
+		order: 2;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) tbody tr {
+		padding: 0.75rem 0;
+		border-bottom: 1px solid var(--folio-border);
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) tbody tr:first-child {
+		padding-top: 0;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) tbody tr:last-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) tbody :is(th, td) {
+		padding: 0.25rem 0;
+		border: 0;
+		background: none;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) tbody th {
+		font-size: 1rem;
+	}
+	.folio:is(.folio-table--cards, .folio-table--long, .folio-table--pair) td::before {
+		content: attr(data-label);
+		color: var(--folio-text-muted);
+		font-size: 0.8125rem;
+		line-height: inherit;
+	}
+	.folio.folio-table:not(.folio-table--fit) td.is-pick {
+		background: none;
+	}
+	.folio.folio-table:not(.folio-table--fit) td.is-pick::before {
+		color: var(--folio-link);
+	}
+	.folio.folio-table--cards tbody td {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		gap: 0.75rem;
+	}
+	.folio.folio-table--long td::before {
+		display: block;
+		font-weight: 600;
+	}
+	.folio.folio-table--pair td::before {
+		content: none;
+	}
+}
+
+@media (max-width: 640px) {
+	.folio.folio-table {
+		padding: 1rem;
+	}
+}

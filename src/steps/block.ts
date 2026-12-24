@@ -1,6 +1,8 @@
 // The steps block as the editor sees it: a title, the total time and one row per step.
 import type { PortableTextBlockConfig } from "emdash";
 
+import { MARKS } from "../shared/editor.ts";
+
 export const STEPS_TYPE = "folioSteps";
 
 export const stepsBlock: PortableTextBlockConfig = {
@@ -19,7 +21,7 @@ export const stepsBlock: PortableTextBlockConfig = {
 			min_items: 2,
 			fields: [
 				{ type: "text_input", action_id: "name", label: "Step", placeholder: "Copy the code" },
-				{ type: "text_input", action_id: "text", label: "What to do", multiline: true, placeholder: "Open the offer and tap Copy." },
+				{ type: "text_input", action_id: "text", label: `What to do; ${MARKS}`, multiline: true, placeholder: "Open the offer and tap Copy." },
 			],
 		},
 	],

@@ -1,6 +1,6 @@
 ---
 // The "who it's for" block on the page.
-import Pair from "./Pair.astro";
+import Sides from "../shared/Sides.astro";
 import { audienceData } from "./rules.ts";
 
 interface Props {
@@ -11,4 +11,4 @@ const d = audienceData(Astro.props.node);
 if (!d.show) console.warn(`[folio] audience ${Astro.props.node._key} not shown: it needs both lists`);
 ---
 
-{d.show && <Pair data={d} label="Who it's for" variant="audience" />}
+{d.show && <Sides name="audience" label="Who it's for" sides={[{ ...d.first, mark: "yes" }, { ...d.second, mark: "no" }]} />}

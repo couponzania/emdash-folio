@@ -1,0 +1,29 @@
+---
+// The cards block on the page: two across, one where it is narrow. Fewer than 2 cards, nothing.
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
+import { cardsData } from "./rules.ts";
+
+interface Props {
+	node: Record<string, unknown> & { _type: string; _key: string };
+}
+
+const d = cardsData(Astro.props.node);
+---
+
+{
+	d.cards.length >= 2 && (
+		<section class="folio folio-cards" aria-label={d.title || undefined}>
+			{d.title && <p class="folio-title">{d.title}</p>}
+			<ul class="folio-cards__list">
+				{d.cards.map((c) => (
+					<li>
+						<p class="folio-cards__name"><Inline text={c.title} /></p>
+						<p class="folio-text"><Inline text={c.text} /></p>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}

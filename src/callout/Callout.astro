@@ -2,6 +2,7 @@
 // The callout block on the page: an icon, a title and the text on a tinted panel. No text, nothing.
 import "../styles/folio.css";
 import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
 import { calloutData } from "./rules.ts";
 
 interface Props {
@@ -13,14 +14,14 @@ const d = calloutData(Astro.props.node);
 
 {
 	d.text && (
-		<aside class:list={["folio", "folio-callout", `folio-callout--${d.kind}`]} aria-label={d.title}>
+		<aside class:list={["folio folio-callout", `folio-callout--${d.kind}`]} aria-label={d.title}>
 			<span class="folio-callout__icon" aria-hidden="true">
 				{d.icon}
 			</span>
-			<p>
-				<strong class="folio-callout__title">{d.title}</strong>
-				{d.text}
-			</p>
+			<div class="folio-callout__body">
+				<p class="folio-callout__title">{d.title}</p>
+				<p class="folio-text"><Inline text={d.text} /></p>
+			</div>
 		</aside>
 	)
 }

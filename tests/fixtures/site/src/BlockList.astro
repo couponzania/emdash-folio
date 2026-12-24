@@ -1,0 +1,62 @@
+---
+// Draws block nodes with the components a site would use. The sale calendar's own component needs
+// EmDash (its timezone setting), so the calendar's table is drawn directly in pages/blocks.astro.
+import Callout from "../../../../src/callout/Callout.astro";
+import Cards from "../../../../src/cards/Cards.astro";
+import Checklist from "../../../../src/checklist/Checklist.astro";
+import Audience from "../../../../src/choose/Audience.astro";
+import Choose from "../../../../src/choose/Choose.astro";
+import Cta from "../../../../src/cta/Cta.astro";
+import Faq from "../../../../src/faq/Faq.astro";
+import Metrics from "../../../../src/metrics/Metrics.astro";
+import ProsCons from "../../../../src/pros-cons/ProsCons.astro";
+import Quote from "../../../../src/quote/Quote.astro";
+import Snapshot from "../../../../src/review-snapshot/Snapshot.astro";
+import Steps from "../../../../src/steps/Steps.astro";
+import Table from "../../../../src/table/Table.astro";
+import Timeline from "../../../../src/timeline/Timeline.astro";
+import Tldr from "../../../../src/tldr/Tldr.astro";
+import Verdict from "../../../../src/verdict/Verdict.astro";
+
+interface Props {
+	nodes: Array<Record<string, unknown> & { _type: string; _key: string }>;
+	title: string;
+}
+
+const components: Record<string, any> = {
+	folioCallout: Callout,
+	folioCards: Cards,
+	folioChecklist: Checklist,
+	folioAudience: Audience,
+	folioChoose: Choose,
+	folioCta: Cta,
+	folioFaq: Faq,
+	folioMetrics: Metrics,
+	folioProsCons: ProsCons,
+	folioQuote: Quote,
+	folioSnapshot: Snapshot,
+	folioSteps: Steps,
+	folioTable: Table,
+	folioTimeline: Timeline,
+	folioTldr: Tldr,
+	folioVerdict: Verdict,
+};
+const { nodes, title } = Astro.props;
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>{title}</title>
+	</head>
+	<body style="margin:0;background:#fff;font-family:system-ui,sans-serif">
+		<main style="max-width:720px;margin:0 auto;padding:0 16px">
+			{nodes.map((node) => {
+				const Block = components[node._type];
+				return <Block node={node} />;
+			})}
+			<slot />
+		</main>
+	</body>
+</html>

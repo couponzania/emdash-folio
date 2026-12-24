@@ -4,7 +4,9 @@ Every change to Folio gets an entry and a version bump (semver), released as a `
 
 ## 0.9.0 (unreleased)
 
-A new design for every chart, and charts that make room for their own text. Saved charts keep working: no field or chart type was removed or renamed.
+A new design for every chart and every block, five new blocks, and layouts that make room for their own text. Saved content keeps working: no field, block or chart type was removed or renamed.
+
+### Charts
 
 - **New design**: a light panel with a figure number, the title, an optional **key figure** printed large beside the finding, thin marks, one highlighted column, and a foot with the source, "Show the data" and "Cite this chart".
 - **Room for labels and values**: the value column, the axis, column labels and phone labels are sized on the server from the text they hold (`src/chart/sizing.ts`), so a long figure or name no longer covers a bar, touches its neighbour or leaves the panel. Figures print inside a segment only where they fit. Charts respond to the width of their own column, not only the screen's.
@@ -27,6 +29,29 @@ A new design for every chart, and charts that make room for their own text. Save
 - `--folio-series-1` now follows `--folio-accent` unless set, and the sixth series is violet, because grey now means the earlier of two values.
 - New variables: `--folio-track`, `--folio-past`, `--folio-dim`, `--folio-dim-hover`, `--folio-heat` and `--folio-series-1-ink` to `-6-ink`.
 - Chart styles are no longer part of `emdash-folio/styles.css`; the chart block loads its own.
+
+### Blocks
+
+- **Five new blocks**: **Checklist** (`folioChecklist`), **Cards** (`folioCards`), **Quote** (`folioQuote`), **Call to action** (`folioCta`) and **FAQ** (`folioFaq`).
+- `faqPage()` in the new entry `emdash-folio/faq` builds FAQPage markup from a page's FAQ blocks.
+- **New design** for all blocks, matching the charts: light panels, one accent colour, ticks and crosses. Blocks respond to the width of their own column, not only the screen's.
+- **Bold and links in text**: the longer text fields take `**bold**` and `[words](/page)`. Links under a `paidLinks` prefix are marked as paid. The marks are left out of HowTo and FAQPage markup.
+- **Table**: a short table stays a table on phones instead of a card per row; in cards, long text gets the full width.
+- **Metric cards**: one strip, with figures sized so the longest never breaks mid word.
+- **Timeline**: a note and a source; an event may have only its detail text.
+- **Pros and cons**: a title, and up to 20 items per list (was 10). **TL;DR**: up to 10 points (was 6).
+
+**What looks different on a saved page**
+
+- Text that already holds `**words**` or `[words](link)` now shows as bold or a link.
+- The verdict and the snapshot's score are no longer on a dark background; timeline dates sit above each event at every width.
+- A TL;DR with more than 6 points, or a pros and cons list with more than 10 items, now shows the ones that were cut.
+
+**Breaking for sites that style Folio themselves**
+
+- Class names inside the blocks changed (for example `folio-pc__*` and `folio-pair__*` are now `folio-sides__*` and `folio-marks`).
+- New variables: `--folio-live-fill`, `--folio-bad`, `--folio-bad-fill` and `--folio-rail`. `--folio-shadow` is gone.
+- `emdash-folio/styles.css` now holds the variables and the shared base only; each block loads its own styles.
 
 ## 0.8.0 (2026-11-05)
 

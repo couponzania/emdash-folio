@@ -1,0 +1,98 @@
+/* The review snapshot: the score beside the verdict, the stat strip, score rows, who should skip
+   it. The panel, strip and buttons are in blocks.css. */
+.folio .folio-snap__top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.25rem;
+}
+.folio .folio-snap__score {
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	margin: 0;
+}
+.folio .folio-snap__score strong {
+	color: var(--folio-accent);
+	font-size: 2.5rem;
+	font-weight: 600;
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+}
+.folio .folio-snap__score span {
+	margin-top: 0.125rem;
+	color: var(--folio-text-muted);
+	font-size: 0.75rem;
+	line-height: 1.4;
+}
+.folio .folio-snap__verdict {
+	flex: 1 1 14rem;
+	margin: 0;
+	color: var(--folio-text);
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.4;
+}
+.folio.folio-snap .folio-strip,
+.folio .folio-snap__scores {
+	margin: 1.25rem 0 0;
+	padding: 1.25rem 0 0;
+	border-top: 1px solid var(--folio-border);
+}
+.folio.folio-snap .folio-strip__value {
+	font-size: min(1.25rem, (100cqi / var(--folio-across) - var(--folio-pad)) / (var(--folio-len) * 0.62));
+}
+.folio .folio-snap__scores {
+	display: grid;
+	gap: 0.75rem;
+	list-style: none;
+}
+.folio .folio-snap__scores > li {
+	display: grid;
+	grid-template-columns: minmax(8rem, 12rem) 1fr auto;
+	align-items: center;
+	gap: 0.375rem 1rem;
+	margin: 0;
+	padding: 0;
+	color: var(--folio-text);
+	font-size: 0.9375rem;
+	line-height: 1.4;
+	list-style: none;
+}
+.folio .folio-snap__track {
+	height: 0.5rem;
+	border-radius: var(--folio-radius-pill);
+	background: var(--folio-track);
+	overflow: hidden;
+}
+.folio .folio-snap__fill {
+	display: block;
+	width: var(--folio-fill-to, 0%);
+	height: 100%;
+	border-radius: inherit;
+	background: var(--folio-accent);
+}
+.folio .folio-snap__val {
+	min-width: 3.2rem;
+	font-weight: 600;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+.folio.folio-snap .folio-snap__skip {
+	margin-top: 1.25rem;
+	padding: 0.875rem 1rem;
+	border-radius: var(--folio-radius);
+	background: var(--folio-warn-fill);
+}
+.folio.folio-snap .folio-snap__skip strong {
+	color: var(--folio-warn);
+}
+@container folio-block (max-width: 560px) {
+	.folio .folio-snap__scores > li {
+		grid-template-columns: 1fr auto;
+	}
+	.folio .folio-snap__track {
+		grid-row: 2;
+		grid-column: 1 / -1;
+	}
+}

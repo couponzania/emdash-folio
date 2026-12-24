@@ -1,0 +1,14 @@
+---
+// The source line under a block.
+import type { Source } from "./source.ts";
+
+interface Props {
+	source: Source;
+}
+
+const { name, href } = Astro.props.source;
+---
+
+<p class="folio-source">
+	Source: {href ? <a href={href} rel={/^https?:/i.test(href) ? "noopener" : undefined}>{name}</a> : name}
+</p>

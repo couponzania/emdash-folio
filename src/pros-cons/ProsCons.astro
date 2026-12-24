@@ -1,7 +1,6 @@
 ---
-// The pros and cons block on the page: two panels side by side, stacked on phones.
-import "../styles/folio.css";
-import "../styles/blocks.css";
+// The pros and cons block on the page: ticks beside crosses. It needs both lists.
+import Sides from "../shared/Sides.astro";
 import { prosConsData } from "./rules.ts";
 
 interface Props {
@@ -14,23 +13,14 @@ if (!d.show) console.warn(`[folio] pros and cons ${Astro.props.node._key} not sh
 
 {
 	d.show && (
-		<section class="folio folio-pc" aria-label="Pros and cons">
-			<div class="folio-pc__col folio-pc__pros">
-				<p class="folio-pc__title">{d.prosTitle}</p>
-				<ul>
-					{d.pros.map((p) => (
-						<li>{p}</li>
-					))}
-				</ul>
-			</div>
-			<div class="folio-pc__col folio-pc__cons">
-				<p class="folio-pc__title">{d.consTitle}</p>
-				<ul>
-					{d.cons.map((c) => (
-						<li>{c}</li>
-					))}
-				</ul>
-			</div>
-		</section>
+		<Sides
+			name="pc"
+			label="Pros and cons"
+			title={d.title}
+			sides={[
+				{ title: d.prosTitle, items: d.pros, mark: "yes" },
+				{ title: d.consTitle, items: d.cons, mark: "no" },
+			]}
+		/>
 	)
 }

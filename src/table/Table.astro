@@ -1,9 +1,11 @@
 ---
-// The table block on the page: a real table on wide screens; on phones each row becomes a card
-// whose cells carry their column name. A table that can't be shown says why.
+// The table block on the page. Where it is narrow, a short table stays a compact table; in a
+// longer one each row becomes a card with every column's name beside its value. A table that
+// can't be shown says why.
 import "../styles/folio.css";
-import "../styles/blocks.css";
-import { tableModel } from "./rules.ts";
+import "../styles/tables.css";
+import Inline from "../shared/Inline.astro";
+import { narrowLayout, tableModel } from "./rules.ts";
 
 interface Props {
 	node: Record<string, unknown> & { _type: string; _key: string };
@@ -17,33 +19,31 @@ if (!t.ok) console.warn(`[folio] table ${Astro.props.node._key} not shown: ${t.r
 	!t.ok ? (
 		<p class="folio folio-chart__error">{`Table not shown: ${t.reason}`}</p>
 	) : (
-		<figure class="folio folio-table">
-			<div class="folio-table__scroll">
-				<table>
-					{t.caption && <caption>{t.caption}</caption>}
-					<thead>
+		<figure class:list={["folio folio-table", `folio-table--${narrowLayout(t.head, t.rows)}`]}>
+			<table>
+				{t.caption && <caption><Inline text={t.caption} /></caption>}
+				<thead>
+					<tr>
+						{t.head.map((h, i) => (
+							<th scope="col" class:list={[i === t.pick && "is-pick"]}>
+								{h}
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{t.rows.map((r) => (
 						<tr>
-							{t.head.map((h, i) => (
-								<th scope="col" class:list={[i === t.pick && "is-pick"]}>
-									{h}
-								</th>
+							<th scope="row"><Inline text={r.name} /></th>
+							{r.cells.map((c, i) => (
+								<td data-label={t.head[i + 1]} class:list={[i + 1 === t.pick && "is-pick"]}>
+									<span><Inline text={c} /></span>
+								</td>
 							))}
 						</tr>
-					</thead>
-					<tbody>
-						{t.rows.map((r) => (
-							<tr>
-								<th scope="row">{r.name}</th>
-								{r.cells.map((c, i) => (
-									<td data-label={t.head[i + 1]} class:list={[i + 1 === t.pick && "is-pick"]}>
-										{c}
-									</td>
-								))}
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+					))}
+				</tbody>
+			</table>
 		</figure>
 	)
 }

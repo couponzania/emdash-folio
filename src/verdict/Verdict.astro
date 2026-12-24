@@ -1,7 +1,8 @@
 ---
-// The verdict block on the page: a dark card with the pick, why, and the catch. No pick, nothing.
+// The verdict block on the page: the pick, why, and the catch under a hairline. No pick, nothing.
 import "../styles/folio.css";
 import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
 import { verdictData } from "./rules.ts";
 
 interface Props {
@@ -13,13 +14,13 @@ const d = verdictData(Astro.props.node);
 
 {
 	d.pick && (
-		<section class="folio folio-verdict" aria-label={d.kicker}>
+		<section class="folio folio-panel folio-verdict" aria-label={d.kicker}>
 			<p class="folio-kicker">{d.kicker}</p>
 			<p class="folio-verdict__pick">{d.pick}</p>
-			{d.why && <p class="folio-verdict__why">{d.why}</p>}
+			{d.why && <p class="folio-text"><Inline text={d.why} /></p>}
 			{d.catch && (
-				<p class="folio-verdict__but">
-					<strong>The catch:</strong> {d.catch}
+				<p class="folio-text folio-verdict__catch">
+					<strong>The catch:</strong> <Inline text={d.catch} />
 				</p>
 			)}
 		</section>

@@ -1,32 +1,35 @@
 ---
-// The timeline block on the page: dates on the left of a line with a dot per event; on phones the
-// dates sit above each event.
+// The timeline block on the page: each event's date above it, on one rail with a dot per event.
 import "../styles/folio.css";
 import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
+import { sourceHref } from "../shared/links.ts";
+import { folioOptions } from "../shared/options.ts";
+import Source from "../shared/Source.astro";
 import { timelineData } from "./rules.ts";
 
 interface Props {
 	node: Record<string, unknown> & { _type: string; _key: string };
 }
 
-const d = timelineData(Astro.props.node);
+const d = timelineData(Astro.props.node, (v) => sourceHref(v, folioOptions().sourceLinks, Astro.site ?? Astro.url));
 ---
 
 {
 	d.events.length > 0 && (
-		<section class="folio folio-box" aria-label={d.title || "Timeline"}>
-			{d.title && <p class="folio-h">{d.title}</p>}
-			<ol class="folio-timeline">
+		<section class="folio folio-panel folio-timeline" aria-label={d.title || "Timeline"}>
+			{d.title && <p class="folio-title">{d.title}</p>}
+			<ol class="folio-timeline__list">
 				{d.events.map((e) => (
 					<li>
-						<span class="folio-timeline__date">{e.date}</span>
-						<div class="folio-timeline__body">
-							<p class="folio-timeline__title">{e.title}</p>
-							{e.text && <p class="folio-timeline__text">{e.text}</p>}
-						</div>
+						<p class="folio-timeline__date">{e.date}</p>
+						{e.title && <p class="folio-timeline__title"><Inline text={e.title} /></p>}
+						{e.text && <p class="folio-text"><Inline text={e.text} /></p>}
 					</li>
 				))}
 			</ol>
+			{d.caption && <p class="folio-note"><Inline text={d.caption} /></p>}
+			{d.source && <Source source={d.source} />}
 		</section>
 	)
 }

@@ -1,0 +1,15 @@
+---
+// A list with ticks, crosses or dots. Folio draws its own markers: sites often reset list styles.
+import Inline from "./Inline.astro";
+
+interface Props {
+	items: string[];
+	mark: "yes" | "no" | "dot";
+}
+
+const { items, mark } = Astro.props;
+---
+
+<ul class={`folio-marks folio-marks--${mark}`}>
+	{items.map((item) => <li><Inline text={item} /></li>)}
+</ul>

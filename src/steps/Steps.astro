@@ -3,6 +3,7 @@
 // title. Fewer than 2 steps, nothing.
 import "../styles/folio.css";
 import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
 import { stepsData } from "./rules.ts";
 
 interface Props {
@@ -14,18 +15,18 @@ const d = stepsData(Astro.props.node);
 
 {
 	d.steps.length >= 2 && (
-		<section class="folio folio-box folio-stepsbox" aria-label={d.title || "Steps"}>
+		<section class="folio folio-panel folio-steps" aria-label={d.title || "Steps"}>
 			{(d.title || d.timeText) && (
-				<p class="folio-h">
+				<p class="folio-title">
 					{d.title}
-					{d.timeText && <span class="folio-steps__meta">{d.title ? ` · ${d.timeText}` : d.timeText}</span>}
+					{d.timeText && <span class="folio-steps__time">{d.title ? ` · ${d.timeText}` : d.timeText}</span>}
 				</p>
 			)}
-			<ol class="folio-steps">
+			<ol class="folio-steps__list">
 				{d.steps.map((s) => (
 					<li>
-						<p class="folio-steps__name">{s.name || s.text}</p>
-						{s.name && s.text && <p class="folio-steps__text">{s.text}</p>}
+						<p class="folio-steps__name"><Inline text={s.name || s.text} /></p>
+						{s.name && s.text && <p class="folio-text"><Inline text={s.text} /></p>}
 					</li>
 				))}
 			</ol>

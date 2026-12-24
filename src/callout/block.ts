@@ -1,6 +1,8 @@
 // The callout block as the editor sees it: a kind, an optional title and the text.
 import type { PortableTextBlockConfig } from "emdash";
 
+import { MARKS } from "../shared/editor.ts";
+
 export const CALLOUT_TYPE = "folioCallout";
 
 export const calloutBlock: PortableTextBlockConfig = {
@@ -20,6 +22,6 @@ export const calloutBlock: PortableTextBlockConfig = {
 			],
 		},
 		{ type: "text_input", action_id: "title", label: "Title (optional)", placeholder: "Tip" },
-		{ type: "text_input", action_id: "text", label: "Text", multiline: true, placeholder: "Sign in before you add items." },
+		{ type: "text_input", action_id: "text", label: `Text; ${MARKS}`, multiline: true, placeholder: "Sign in before you add items." },
 	],
 };

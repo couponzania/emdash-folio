@@ -1,44 +1,34 @@
 ---
-// The metric cards block on the page: big numbers in a grid, two across on phones, and the source.
+// The metric cards block on the page: one strip of big numbers split by hairlines, two across
+// where it is narrow, and the source.
 import "../styles/folio.css";
 import "../styles/blocks.css";
 import { sourceHref } from "../shared/links.ts";
 import { folioOptions } from "../shared/options.ts";
-import { metricsData } from "./rules.ts";
+import Source from "../shared/Source.astro";
+import { longestWord, metricsData } from "./rules.ts";
 
 interface Props {
 	node: Record<string, unknown> & { _type: string; _key: string };
 }
 
 const d = metricsData(Astro.props.node, (v) => sourceHref(v, folioOptions().sourceLinks, Astro.site ?? Astro.url));
+const size = `--folio-across:${d.cards.length};--folio-len:${longestWord(d.cards.map((c) => c.value))}`;
 ---
 
 {
 	d.cards.length > 0 && (
-		<section class="folio folio-metrics" aria-label="Key numbers">
-			<dl class="folio-metrics__grid">
+		<section class="folio folio-panel folio-metrics" aria-label="Key numbers">
+			<dl class:list={["folio-strip", d.cards.length > 1 && "folio-strip--pairs"]} style={size}>
 				{d.cards.map((c) => (
-					<div class="folio-metrics__card">
-						<dt>
-							{c.label}
-							{c.context && <small>{c.context}</small>}
-						</dt>
-						<dd>{c.value}</dd>
+					<div class="folio-strip__cell">
+						<dt class="folio-strip__label">{c.label}</dt>
+						<dd class="folio-strip__value">{c.value}</dd>
+						{c.context && <dd class="folio-strip__context">{c.context}</dd>}
 					</div>
 				))}
 			</dl>
-			{d.source && (
-				<p class="folio-foot">
-					Source:{" "}
-					{d.source.href ? (
-						<a href={d.source.href} rel={/^https?:/i.test(d.source.href) ? "noopener" : undefined}>
-							{d.source.name}
-						</a>
-					) : (
-						d.source.name
-					)}
-				</p>
-			)}
+			{d.source && <Source source={d.source} />}
 		</section>
 	)
 }

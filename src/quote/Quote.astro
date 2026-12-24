@@ -1,0 +1,27 @@
+---
+// The quote block on the page: the words beside a rule, and who said them.
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import { quoteData } from "./rules.ts";
+
+interface Props {
+	node: Record<string, unknown> & { _type: string; _key: string };
+}
+
+const d = quoteData(Astro.props.node);
+if (!d.show) console.warn(`[folio] quote ${Astro.props.node._key} not shown: it needs the words and who said them`);
+---
+
+{
+	d.show && (
+		<figure class="folio folio-quote">
+			<blockquote class="folio-quote__words">
+				<p>{d.text}</p>
+			</blockquote>
+			<figcaption class="folio-quote__by">
+				<span class="folio-quote__name">{d.name}</span>
+				{d.context && <span>{d.context}</span>}
+			</figcaption>
+		</figure>
+	)
+}

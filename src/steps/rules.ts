@@ -1,6 +1,7 @@
 // The steps block's rules: the steps in order, the total time, and the HowTo markup built from
 // the same fields, so the page and its schema can't disagree.
 import { rowsOf, text } from "../shared/fields.ts";
+import { plainInline } from "../shared/inline.ts";
 
 export const MAX_STEPS = 20;
 
@@ -63,8 +64,8 @@ export function stepsHowTo(node: Record<string, unknown>) {
 		step: d.steps.map((s, i) => ({
 			"@type": "HowToStep",
 			position: i + 1,
-			name: s.name || s.text,
-			text: s.text || s.name,
+			name: plainInline(s.name || s.text),
+			text: plainInline(s.text || s.name),
 		})),
 	};
 }

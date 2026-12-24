@@ -1,0 +1,33 @@
+---
+// The FAQ block on the page: each question opens to its answer, without a script. No questions, nothing.
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import Inline from "../shared/Inline.astro";
+import { faqData } from "./rules.ts";
+
+interface Props {
+	node: Record<string, unknown> & { _type: string; _key: string };
+}
+
+const d = faqData(Astro.props.node);
+---
+
+{
+	d.items.length > 0 && (
+		<section class="folio folio-faq" aria-label={d.title || "Questions and answers"}>
+			{d.title && <p class="folio-title">{d.title}</p>}
+			<div class="folio-faq__list">
+				{d.items.map((item) => (
+					<details>
+						<summary>{item.question}</summary>
+						<div class="folio-faq__answer">
+							{item.paragraphs.map((p) => (
+								<p class="folio-text"><Inline text={p} /></p>
+							))}
+						</div>
+					</details>
+				))}
+			</div>
+		</section>
+	)
+}

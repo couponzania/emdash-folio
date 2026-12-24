@@ -28,6 +28,7 @@
     "./blocks": "./src/blocks.ts",
     "./review-snapshot": "./src/review-snapshot/index.ts",
     "./steps": "./src/steps/index.ts",
+    "./faq": "./src/faq/index.ts",
     "./styles.css": "./src/styles/folio.css",
     "./package.json": "./package.json"
   },

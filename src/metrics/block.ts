@@ -1,6 +1,8 @@
 // The metric cards block as the editor sees it: 2 to 4 cards and the source.
 import type { PortableTextBlockConfig } from "emdash";
 
+import { sourceFields } from "../shared/editor.ts";
+
 export const METRICS_TYPE = "folioMetrics";
 
 export const metricsBlock: PortableTextBlockConfig = {
@@ -21,7 +23,6 @@ export const metricsBlock: PortableTextBlockConfig = {
 				{ type: "text_input", action_id: "context", label: "Context (optional)", placeholder: "in the last year" },
 			],
 		},
-		{ type: "text_input", action_id: "sourceName", label: "Source", placeholder: "Survey of 2,000 shoppers, 2026" },
-		{ type: "text_input", action_id: "sourceLink", label: "Source link (optional)", placeholder: "https://…" },
+		...sourceFields,
 	],
 };

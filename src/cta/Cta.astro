@@ -1,0 +1,36 @@
+---
+// The call to action block on the page. A button under one of the site's paid prefixes is marked
+// as a paid link.
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import { buttonRel } from "../shared/fields.ts";
+import Inline from "../shared/Inline.astro";
+import { folioOptions } from "../shared/options.ts";
+import { ctaData } from "./rules.ts";
+
+interface Props {
+	node: Record<string, unknown> & { _type: string; _key: string };
+}
+
+const d = ctaData(Astro.props.node);
+const { paidLinks } = folioOptions();
+if (!d.show) console.warn(`[folio] call to action ${Astro.props.node._key} not shown: it needs a title and a button with a link`);
+---
+
+{
+	d.show && (
+		<aside class="folio folio-cta" aria-label={d.title}>
+			{d.eyebrow && <p class="folio-kicker">{d.eyebrow}</p>}
+			<p class="folio-cta__title">{d.title}</p>
+			{d.text && <p class="folio-text"><Inline text={d.text} /></p>}
+			<p class="folio-actions">
+				{d.buttons.map((b, i) => (
+					<a class:list={["folio-btn", i > 0 && "folio-btn--second"]} href={b.href} rel={buttonRel(b.href, paidLinks)}>
+						{b.label}
+					</a>
+				))}
+			</p>
+			{d.note && <p class="folio-note">{d.note}</p>}
+		</aside>
+	)
+}

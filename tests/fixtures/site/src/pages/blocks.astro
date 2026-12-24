@@ -1,0 +1,13 @@
+---
+import CalendarTable from "../../../../../src/sale-calendar/CalendarTable.astro";
+import { saleCalendarRows } from "../../../../../src/sale-calendar/rules.ts";
+import { setFolioOptions } from "../../../../../src/shared/options.ts";
+import BlockList from "../BlockList.astro";
+import { calendar, CALENDAR_DAY, samples } from "../blocks.ts";
+
+setFolioOptions({ paidLinks: ["/go/"] });
+---
+
+<BlockList nodes={samples} title="Every block">
+	<CalendarTable rows={saleCalendarRows(calendar, CALENDAR_DAY)} />
+</BlockList>

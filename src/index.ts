@@ -7,12 +7,17 @@
 import { definePlugin } from "emdash";
 
 import { calloutBlock } from "./callout/block.ts";
+import { cardsBlock } from "./cards/block.ts";
 import { chartBlock } from "./chart/block.ts";
+import { checklistBlock } from "./checklist/block.ts";
 import { audienceBlock } from "./choose/audience-block.ts";
 import { chooseBlock } from "./choose/block.ts";
+import { ctaBlock } from "./cta/block.ts";
+import { faqBlock } from "./faq/block.ts";
 import { metricsBlock } from "./metrics/block.ts";
 import { FOLIO_PLUGIN_ID, FOLIO_VERSION } from "./plugin.js";
 import { prosConsBlock } from "./pros-cons/block.ts";
+import { quoteBlock } from "./quote/block.ts";
 import { snapshotBlock } from "./review-snapshot/block.ts";
 import { saleCalendarBlock } from "./sale-calendar/block.ts";
 import { setFolioOptions } from "./shared/options.ts";
@@ -34,10 +39,13 @@ export function createPlugin(options: unknown = {}) {
 			portableTextBlocks: [
 				tldrBlock,
 				stepsBlock,
+				checklistBlock,
 				calloutBlock,
 				metricsBlock,
 				chartBlock,
 				tableBlock,
+				cardsBlock,
+				quoteBlock,
 				timelineBlock,
 				prosConsBlock,
 				verdictBlock,
@@ -45,6 +53,8 @@ export function createPlugin(options: unknown = {}) {
 				audienceBlock,
 				snapshotBlock,
 				saleCalendarBlock,
+				faqBlock,
+				ctaBlock,
 			],
 		},
 	});

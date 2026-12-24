@@ -1,0 +1,19 @@
+---
+// A field's text with its **bold** and [linked](/path) parts (inline.ts). A link under one of the
+// site's paid prefixes is marked as paid, like a button.
+import { buttonRel } from "./fields.ts";
+import { inlineParts } from "./inline.ts";
+import { folioOptions } from "./options.ts";
+
+interface Props {
+	text: string;
+}
+
+const parts = inlineParts(Astro.props.text);
+const { paidLinks } = folioOptions();
+---
+
+{parts.map((p) => {
+	const words = p.href ? <a href={p.href} rel={buttonRel(p.href, paidLinks)}>{p.text}</a> : <Fragment>{p.text}</Fragment>;
+	return p.bold ? <strong>{words}</strong> : words;
+})}

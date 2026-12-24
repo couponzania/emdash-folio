@@ -2,16 +2,26 @@
 // every <PortableText>; the export name is required by EmDash.
 import Callout from "./callout/Callout.astro";
 import { CALLOUT_TYPE } from "./callout/block.ts";
+import Cards from "./cards/Cards.astro";
+import { CARDS_TYPE } from "./cards/block.ts";
 import Chart from "./chart/Chart.astro";
 import { CHART_TYPE } from "./chart/block.ts";
+import Checklist from "./checklist/Checklist.astro";
+import { CHECKLIST_TYPE } from "./checklist/block.ts";
 import Audience from "./choose/Audience.astro";
 import { AUDIENCE_TYPE } from "./choose/audience-block.ts";
 import Choose from "./choose/Choose.astro";
 import { CHOOSE_TYPE } from "./choose/block.ts";
+import Cta from "./cta/Cta.astro";
+import { CTA_TYPE } from "./cta/block.ts";
+import Faq from "./faq/Faq.astro";
+import { FAQ_TYPE } from "./faq/block.ts";
 import Metrics from "./metrics/Metrics.astro";
 import { METRICS_TYPE } from "./metrics/block.ts";
 import ProsCons from "./pros-cons/ProsCons.astro";
 import { PROS_CONS_TYPE } from "./pros-cons/block.ts";
+import Quote from "./quote/Quote.astro";
+import { QUOTE_TYPE } from "./quote/block.ts";
 import Snapshot from "./review-snapshot/Snapshot.astro";
 import { SNAPSHOT_TYPE } from "./review-snapshot/block.ts";
 import SaleCalendar from "./sale-calendar/SaleCalendar.astro";
@@ -41,4 +51,9 @@ export const blockComponents = {
 	[VERDICT_TYPE]: Verdict,
 	[CHOOSE_TYPE]: Choose,
 	[AUDIENCE_TYPE]: Audience,
+	[CHECKLIST_TYPE]: Checklist,
+	[CARDS_TYPE]: Cards,
+	[QUOTE_TYPE]: Quote,
+	[CTA_TYPE]: Cta,
+	[FAQ_TYPE]: Faq,
 };

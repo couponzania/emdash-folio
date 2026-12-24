@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { audienceData, chooseData } from "../src/choose/rules.ts";
 import { prosConsData } from "../src/pros-cons/rules.ts";
 import { minutesIso, minutesText, parseMinutes, stepsData, stepsHowTo } from "../src/steps/rules.ts";
-import { MAX_TABLE_COLUMNS, tableModel } from "../src/table/rules.ts";
+import { fitsPhone, MAX_TABLE_COLUMNS, narrowLayout, tableModel } from "../src/table/rules.ts";
 
 test("parseMinutes: whole minutes from 1 to a week only", () => {
 	assert.equal(parseMinutes("2"), 2);
@@ -44,6 +44,7 @@ test("stepsHowTo: HowTo from the same fields; none without a title or 2 steps", 
 			{ "@type": "HowToStep", position: 2, name: "Paste at checkout.", text: "Paste at checkout." },
 		],
 	});
+	assert.equal(stepsHowTo({ ...node, steps: [{ name: "**Copy** it" }, { text: "See [help](/help)" }] }).step.map((s) => s.name).join(), "Copy it,See help", "no marks in the markup");
 	assert.equal("totalTime" in stepsHowTo({ ...node, minutes: "" }), false);
 	assert.equal(stepsHowTo({ ...node, title: "" }), null);
 	assert.equal(stepsHowTo({ ...node, steps: [{ name: "Only one" }] }), null);
@@ -72,6 +73,19 @@ test("tableModel: says why a table can't be shown", () => {
 	assert.match(tableModel({ data: tall }).reason, /51 rows/);
 });
 
+test("narrowLayout: a short table stays a table; the rest become cards by what they hold", () => {
+	const layout = (data) => {
+		const t = tableModel({ data });
+		return narrowLayout(t.head, t.rows);
+	};
+	assert.equal(layout("Plan,Starter,Business\nPrice,$9,$29"), "fit");
+	assert.equal(layout("a,b,c,d\n1,2,3,4"), "cards", "four columns are too many");
+	assert.equal(layout(`Question,Answer\n${"many words ".repeat(5)},${"and more ".repeat(5)}`), "pair");
+	assert.equal(layout(`a,b,c\nx,${"word ".repeat(20)},y`), "long");
+	assert.equal(fitsPhone(["Name", "Value"], [{ name: "x", cells: ["y".repeat(40)] }]), false, "a word that can't wrap");
+	assert.equal(layout("a,b\n[Short](/a/very/long/address/that/is/not/shown/on/the/page),1"), "fit", "marks don't count");
+});
+
 test("prosConsData: shown only with both lists; default headings", () => {
 	const d = prosConsData({ pros: "Fast\nCheap", cons: "No phone support" });
 	assert.equal(d.show, true);
@@ -98,8 +112,8 @@ test("chooseData and audienceData: both cards required; headings from the names"
 test("every block is registered in the editor and has a renderer", () => {
 	const index = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
 	const blocks = readFileSync(new URL("../src/blocks.ts", import.meta.url), "utf8");
-	const names = ["tldr", "steps", "callout", "metrics", "chart", "table", "timeline", "prosCons", "verdict", "choose", "audience", "snapshot", "saleCalendar"];
+	const names = ["tldr", "steps", "checklist", "cards", "quote", "cta", "faq", "callout", "metrics", "chart", "table", "timeline", "prosCons", "verdict", "choose", "audience", "snapshot", "saleCalendar"];
 	for (const n of names) assert.match(index, new RegExp(`\\b${n}Block,`), `${n} in portableTextBlocks`);
-	for (const t of ["TLDR", "STEPS", "CALLOUT", "METRICS", "CHART", "TABLE", "TIMELINE", "PROS_CONS", "VERDICT", "CHOOSE", "AUDIENCE", "SNAPSHOT", "SALE_CALENDAR"])
+	for (const t of ["TLDR", "STEPS", "CHECKLIST", "CARDS", "QUOTE", "CTA", "FAQ", "CALLOUT", "METRICS", "CHART", "TABLE", "TIMELINE", "PROS_CONS", "VERDICT", "CHOOSE", "AUDIENCE", "SNAPSHOT", "SALE_CALENDAR"])
 		assert.match(blocks, new RegExp(`\\[${t}_TYPE\\]:`), `${t} has a component`);
 });

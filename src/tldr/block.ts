@@ -1,6 +1,8 @@
 // The TL;DR block as the editor sees it: a title and the points, one per line.
 import type { PortableTextBlockConfig } from "emdash";
 
+import { MARKS } from "../shared/editor.ts";
+
 export const TLDR_TYPE = "folioTldr";
 
 export const tldrBlock: PortableTextBlockConfig = {
@@ -13,7 +15,7 @@ export const tldrBlock: PortableTextBlockConfig = {
 		{
 			type: "text_input",
 			action_id: "points",
-			label: "Points, one per line (3 to 5)",
+			label: `Points, one per line (3 to 5); ${MARKS}`,
 			multiline: true,
 			placeholder: "Lenovo runs its biggest discounts in late November.\nStudent pricing stacks with most sale prices.",
 		},

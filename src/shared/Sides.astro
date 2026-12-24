@@ -1,0 +1,36 @@
+---
+// Two lists side by side in one panel, stacked where it is narrow. Shared by pros and cons,
+// "choose A or B" and "who it's for".
+import "../styles/folio.css";
+import "../styles/blocks.css";
+import Marks from "./Marks.astro";
+
+interface Side {
+	title: string;
+	items: string[];
+	mark: "yes" | "no" | "dot";
+}
+
+interface Props {
+	name: string;
+	label: string;
+	title?: string;
+	sides: Side[];
+}
+
+const { name, label, title, sides } = Astro.props;
+---
+
+<section class:list={["folio folio-panel", `folio-${name}`]} aria-label={title || label}>
+	{title && <p class="folio-title">{title}</p>}
+	<div class="folio-sides">
+		{
+			sides.map((s) => (
+				<div>
+					{s.title && <p class="folio-sides__name">{s.title}</p>}
+					<Marks items={s.items} mark={s.mark} />
+				</div>
+			))
+		}
+	</div>
+</section>

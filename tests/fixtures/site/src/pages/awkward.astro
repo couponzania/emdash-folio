@@ -1,0 +1,9 @@
+---
+import { setFolioOptions } from "../../../../../src/shared/options.ts";
+import BlockList from "../BlockList.astro";
+import { awkward } from "../blocks.ts";
+
+setFolioOptions({ paidLinks: ["/go/"] });
+---
+
+<BlockList nodes={awkward} title="Blocks: awkward" />
