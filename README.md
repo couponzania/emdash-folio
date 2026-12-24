@@ -212,6 +212,10 @@ To see a change in a running site, use the [demo](demo/README.md).
 
 Issues and pull requests are welcome.
 
+## Who makes Folio
+
+Folio is made by the people behind [CouponZania](https://couponzania.com), online coupons and promo codes, and [Topical Trend](https://topicaltrend.com), free online calculators, converters and developer tools.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
