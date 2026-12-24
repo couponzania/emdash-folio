@@ -4,9 +4,9 @@
 
 Folio is a general EmDash plugin, made for every EmDash site, whatever it publishes: a blog, a docs site, a news site, a review site or a shop's journal. Nothing in it is tied to one site; anything a site may want differently is an option or a CSS variable.
 
-![Folio charts: scatter, histogram, heatmap and funnel](docs/images/charts-1.png)
+![Folio charts: columns, line, before and after, and donut](docs/images/charts-1.png)
 
-![Folio charts: waterfall, bars plus a line, bars below zero and grouped columns](docs/images/charts-2.png)
+![Folio charts: funnel, heatmap, waterfall, and bars plus a line](docs/images/charts-2.png)
 
 ## Why Folio
 
