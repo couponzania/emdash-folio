@@ -84,7 +84,7 @@ You need an EmDash site on `astro` 7.3 or later and `emdash` 1.4 or later. No si
 **1. Add the package.** In your site's folder, install a release tag from GitHub:
 
 ```sh
-npm install github:couponzania/emdash-folio#v0.8.0
+npm install github:couponzania/emdash-folio#v0.9.0
 ```
 
 **2. Register it** in `astro.config.mjs`. Keep the database, storage and other options you already pass to `emdash()`, and add the `plugins` line:

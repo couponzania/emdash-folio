@@ -2,7 +2,7 @@
 
 Every change to Folio gets an entry and a version bump (semver), released as a `v{version}` tag. The version lives in `package.json` and `FOLIO_VERSION` in `src/plugin.js`; a test fails if they or this file disagree.
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2026-12-24)
 
 A new design for every chart and every block, five new blocks, and layouts that make room for their own text. Saved content keeps working: no field, block or chart type was removed or renamed.
 
